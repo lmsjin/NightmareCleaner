@@ -61,8 +61,28 @@ public static class NCFx
 
     // ───────── 공개 연출 ─────────
 
-    /// <summary>탄환 비행 시작. 소멸 시점은 호출한 쪽이 StopAt으로 알린다.</summary>
-    public static NCFxShot Launch(Vector3 from, Vector3 direction, float speed, float range, Color color)
+    // 탄환 모양 프리팹(아트 프리팹의 Variant, 그림 전용). Resources 기준 경로.
+    private const string BulletPath = "Fx/NC_Bullet";
+    private const string BulletOverchargePath = "Fx/NC_BulletOvercharge";
+    private static GameObject _bulletPrefab;
+    private static GameObject _bulletOverchargePrefab;
+    private static bool _bulletLoaded;
+
+    /// <summary>탄환 모양 프리팹. 없으면 null(구름탄으로 대신 그림).</summary>
+    public static GameObject BulletPrefab(bool overcharged)
+    {
+        if (_bulletLoaded == false)
+        {
+            _bulletLoaded = true;
+            _bulletPrefab = Resources.Load<GameObject>(BulletPath);
+            _bulletOverchargePrefab = Resources.Load<GameObject>(BulletOverchargePath);
+        }
+
+        return overcharged ? _bulletOverchargePrefab : _bulletPrefab;
+    }
+
+    /// <summary>탄환 비행 시작. 소멸 시점은 호출한 쪽이 StopAt으로 알린다. color는 명중 구름 색.</summary>
+    public static NCFxShot Launch(Vector3 from, Vector3 direction, float speed, float range, bool overcharged, Color color)
     {
         NCFxShot shot = Pop(ShotPool);
         if (shot == null)
@@ -70,7 +90,7 @@ public static class NCFx
             shot = new GameObject("NC_Shot").AddComponent<NCFxShot>();
         }
 
-        shot.Play(from, direction, speed, range, color);
+        shot.Play(from, direction, speed, range, overcharged, color);
         return shot;
     }
 
@@ -199,13 +219,19 @@ public class NCFxPuff : MonoBehaviour
     }
 }
 
-/// <summary>탄환 비행(풀링). 등속으로 날아가며 구름 조각 꼬리를 끈다. 소멸은 StopAt으로만 한다.</summary>
+/// <summary>
+/// 탄환 비행(풀링). 등속으로 날아가며 탄환 프리팹(일반·과충전)을 보여 준다. 소멸은 StopAt으로만 한다.
+/// 탄환 프리팹이 없으면 예전처럼 구름 조각 꼬리로 그린다.
+/// </summary>
 public class NCFxShot : MonoBehaviour
 {
     private const int PuffCount = 4;
     private const float Spacing = 0.13f;
 
     private readonly NCFxPuff[] _puffs = new NCFxPuff[PuffCount];
+    // 이 탄환이 재사용하는 모양 2개(일반·과충전). 처음 쓸 때 자식으로 한 번만 만든다.
+    private GameObject _normalLook;
+    private GameObject _overchargeLook;
     private Vector3 _from;
     private Vector3 _direction;
     private float _speed;
@@ -214,7 +240,7 @@ public class NCFxShot : MonoBehaviour
     private Color _color;
     private bool _flying;
 
-    public void Play(Vector3 from, Vector3 direction, float speed, float range, Color color)
+    public void Play(Vector3 from, Vector3 direction, float speed, float range, bool overcharged, Color color)
     {
         _from = from;
         _direction = direction;
@@ -223,7 +249,14 @@ public class NCFxShot : MonoBehaviour
         _color = color;
         _travelled = 0f;
         _flying = true;
-        transform.position = from;
+        transform.SetPositionAndRotation(from, Quaternion.LookRotation(direction));
+
+        GameObject look = GetLook(overcharged);
+        if (look != null)
+        {
+            ShowLook(look);
+            return;
+        }
 
         for (int i = 0; i < PuffCount; i++)
         {
@@ -231,6 +264,60 @@ public class NCFxShot : MonoBehaviour
             puff.Play(from, Mathf.Lerp(0.32f, 0.16f, i / (float)PuffCount), color, Vector3.zero, 1f);
             puff.Driven = true;
             _puffs[i] = puff;
+        }
+    }
+
+    /// <summary>모양을 처음 쓸 때 만든다. 프리팹이 없으면 null.</summary>
+    private GameObject GetLook(bool overcharged)
+    {
+        GameObject look = overcharged ? _overchargeLook : _normalLook;
+        if (look == null)
+        {
+            GameObject prefab = NCFx.BulletPrefab(overcharged);
+            if (prefab == null)
+            {
+                return null;
+            }
+
+            look = Instantiate(prefab, transform, false);
+            look.transform.localPosition = Vector3.zero;
+            look.transform.localRotation = Quaternion.identity;
+
+            if (overcharged)
+            {
+                _overchargeLook = look;
+            }
+            else
+            {
+                _normalLook = look;
+            }
+        }
+
+        return look;
+    }
+
+    /// <summary>고른 모양만 켜고, 재사용 전의 꼬리·파티클을 지운다(이전 자리에서 선이 그어지지 않게).</summary>
+    private void ShowLook(GameObject look)
+    {
+        if (_normalLook != null)
+        {
+            _normalLook.SetActive(_normalLook == look);
+        }
+
+        if (_overchargeLook != null)
+        {
+            _overchargeLook.SetActive(_overchargeLook == look);
+        }
+
+        foreach (TrailRenderer trail in look.GetComponentsInChildren<TrailRenderer>())
+        {
+            trail.Clear();
+        }
+
+        foreach (ParticleSystem particles in look.GetComponentsInChildren<ParticleSystem>())
+        {
+            particles.Clear(true);
+            particles.Play(true);
         }
     }
 

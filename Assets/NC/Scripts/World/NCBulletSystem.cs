@@ -249,7 +249,7 @@ public class NCBulletSystem : NetworkBehaviour
         NCBalance balance = NCBalance.Get;
         // 판정과 같은 몸 중심에서 출발시켜 보이는 위치와 판정이 어긋나지 않게 한다.
         _shots[id] = NCFx.Launch(body, direction, balance.bulletSpeed, balance.shotRange + offset,
-            overcharged ? NCStyle.ShotOvercharge : NCStyle.ShotNormal);
+            overcharged, overcharged ? NCStyle.ShotOvercharge : NCStyle.ShotNormal);
         NCSfx.Shot(body, overcharged);
     }
 
