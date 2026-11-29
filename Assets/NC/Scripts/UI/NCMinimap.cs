@@ -144,12 +144,12 @@ public class NCMinimap
                 return;
             }
 
-            int state = _camp.IsActive ? 1 : 0;
+            int state = _camp.IsActive ? 1 + (int)_camp.Type : 0;
             if (state != _shown)
             {
                 _shown = state;
-                _frame.color = state == 1 ? NCStyle.GhostTelegraph : NCStyle.BrassDim;
-                _text.text = state == 1 ? "유령" : "";
+                _frame.color = state >= 1 ? NCStyle.GhostTelegraph : NCStyle.BrassDim;
+                _text.text = state >= 1 ? NCHud.GhostLabel(_camp.Type).Replace(" 유령", "") : "";
             }
         }
     }

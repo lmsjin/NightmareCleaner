@@ -20,8 +20,9 @@ public enum NCGhostState
 
 /// <summary>
 /// 중립 유령 FSM: 대기 → 추적 → 공격(준비) → 복귀. 판단은 Host만(NCSession이 순서대로 호출).
-/// 맞으면 쏜 플레이어를 추적하고, 이때는 활동 영역 밖으로 조금 더 쫓아간다.
-/// 활동 영역을 벗어나거나 목표를 잃으면 복귀하며, 복귀 중에는 공격하지도 맞지도 않고 도착하면 회복한다.
+/// 맞으면 쏜 플레이어를 추적한다. 추적 중에는 활동 영역 밖 `ghostChaseMargin`까지 따라가고, 목표를 놓치면
+/// `ghostLostSeconds` 동안 그 자리에서 다시 찾은 뒤 복귀한다. 공격 판정 뒤에는 `recovery` 동안 멈춘다.
+/// 복귀 중에는 공격하지 않지만 맞을 수 있고, 체력이 서서히 차며 도착하면 가득 찬다.
 /// 위치는 NetworkTransform이 복제한다.
 /// </summary>
 public class NCGhost : NetworkBehaviour
@@ -36,15 +37,15 @@ public class NCGhost : NetworkBehaviour
     [Networked] public NCGhostState State { get; set; }
     [Networked] public float Hp { get; set; }
     [Networked] private TickTimer TelegraphTimer { get; set; }
-    [Networked] private TickTimer AttackCooldown { get; set; }
+    [Networked] private TickTimer RecoverTimer { get; set; } // 공격 판정 뒤 멈춰 있는 시간
     [Networked] private TickTimer ReturnTimer { get; set; }
+    [Networked] private TickTimer LostTimer { get; set; } // 목표를 놓친 뒤 다시 찾는 시간
 
     // Host 전용
     private NavMeshAgent _agent;
     private NCGhostCamp _camp;
     private Vector3 _home;
     private NCPlayer _target;
-    private bool _provoked; // 맞아서 _target을 쫓는 중
 
     // 연출
     private Color _shownColor = new Color(-1f, -1f, -1f, -1f);
@@ -80,7 +81,6 @@ public class NCGhost : NetworkBehaviour
             ghost.Stop();
             ghost.State = NCGhostState.Idle;
             ghost._target = null;
-            ghost._provoked = false;
         }
     }
 
@@ -152,7 +152,7 @@ public class NCGhost : NetworkBehaviour
             return;
         }
 
-        if (_camp != null && _camp.Contains(transform.position, _provoked ? balance.ghostChaseMargin : 0f) == false)
+        if (_camp != null && _camp.Contains(transform.position, balance.ghostChaseMargin) == false)
         {
             BeginReturn();
             return;
@@ -166,14 +166,21 @@ public class NCGhost : NetworkBehaviour
             {
                 State = NCGhostState.Chase;
                 ResolveAttack(balance);
+                RecoverTimer = TickTimer.CreateFromSeconds(Runner, Stats.recovery);
             }
 
             return;
         }
 
+        // 공격 후 멈춤: 쫓지도 공격하지도 않는다.
+        if (RecoverTimer.IsRunning && RecoverTimer.Expired(Runner) == false)
+        {
+            Stop();
+            return;
+        }
+
         if (IsTargetValid(_target) == false)
         {
-            _provoked = false;
             _target = FindTarget(balance);
         }
 
@@ -181,11 +188,22 @@ public class NCGhost : NetworkBehaviour
         {
             if (State == NCGhostState.Chase)
             {
-                BeginReturn();
+                // 바로 돌아가지 않고 잠시 그 자리에서 다시 찾는다.
+                Stop();
+                if (LostTimer.IsRunning == false)
+                {
+                    LostTimer = TickTimer.CreateFromSeconds(Runner, balance.ghostLostSeconds);
+                }
+                else if (LostTimer.Expired(Runner))
+                {
+                    BeginReturn();
+                }
             }
 
             return;
         }
+
+        LostTimer = TickTimer.None;
 
         State = NCGhostState.Chase;
         Vector3 to = NCMath.Flat(_target.transform.position - transform.position);
@@ -199,12 +217,8 @@ public class NCGhost : NetworkBehaviour
         Stop();
         Face(to);
 
-        if (AttackCooldown.ExpiredOrNotRunning(Runner))
-        {
-            State = NCGhostState.Attack;
-            TelegraphTimer = TickTimer.CreateFromSeconds(Runner, Stats.telegraph);
-            AttackCooldown = TickTimer.CreateFromSeconds(Runner, Stats.attackInterval);
-        }
+        State = NCGhostState.Attack;
+        TelegraphTimer = TickTimer.CreateFromSeconds(Runner, Stats.telegraph);
     }
 
     private void ResolveAttack(NCBalance balance)
@@ -222,10 +236,16 @@ public class NCGhost : NetworkBehaviour
         }
     }
 
+    /// <summary>쫓고 있는 목표는 영역 밖 여유(ghostChaseMargin)까지, 새 목표는 영역 안에서만 인정한다.</summary>
     private bool IsTargetValid(NCPlayer player)
     {
-        return player != null && player.Object != null && player.Object.IsValid && player.Health.IsDown == false
-               && (_camp == null || (_provoked && player == _target) || _camp.Contains(player.transform.position));
+        if (player == null || player.Object == null || player.Object.IsValid == false || player.Health.IsDown)
+        {
+            return false;
+        }
+
+        float margin = player == _target ? NCBalance.Get.ghostChaseMargin : 0f;
+        return _camp == null || _camp.Contains(player.transform.position, margin);
     }
 
     /// <summary>감지 거리·활동 영역·시야를 만족하는 가장 가까운 생존자(같으면 1P 우선). 보호 중이면 제외.</summary>
@@ -257,7 +277,7 @@ public class NCGhost : NetworkBehaviour
     private void BeginReturn()
     {
         _target = null;
-        _provoked = false;
+        LostTimer = TickTimer.None;
         State = NCGhostState.Return;
         ReturnTimer = TickTimer.CreateFromSeconds(Runner, ReturnTimeout);
     }
@@ -265,6 +285,7 @@ public class NCGhost : NetworkBehaviour
     private void TickReturn()
     {
         MoveTo(_home, 0.1f);
+        Hp = Mathf.Min(Stats.hp, Hp + Stats.hp * NCBalance.Get.ghostReturnHealPerSecond * Runner.DeltaTime);
         bool arrived = NCMath.FlatDistance(transform.position, _home) <= 0.5f;
 
         // 길이 막혀 돌아가지 못하면 원위치로 옮긴다.
@@ -287,10 +308,10 @@ public class NCGhost : NetworkBehaviour
         }
     }
 
-    /// <summary>탄환 피해. 사망은 캠프에 한 번만 통보한다. 실제로 들어간 피해량을 돌려준다(복귀 중이면 0). Host 전용.</summary>
+    /// <summary>탄환 피해(복귀 중에도 맞는다). 사망은 캠프에 한 번만 통보한다. 실제로 들어간 피해량을 돌려준다. Host 전용.</summary>
     public float ServerTakeDamage(float amount, int attackerSlot)
     {
-        if (Object == null || Object.IsValid == false || Hp <= 0f || State == NCGhostState.Return)
+        if (Object == null || Object.IsValid == false || Hp <= 0f)
         {
             return 0f;
         }
@@ -303,6 +324,13 @@ public class NCGhost : NetworkBehaviour
             if (_camp != null)
             {
                 _camp.ServerNotifyDeath(attackerSlot);
+            }
+
+            // 개별 처치 회복: 막타를 친 생존 플레이어(자연 회복 대기는 그대로)
+            NCPlayer killer = NCPlayer.FindBySlot(attackerSlot);
+            if (killer != null && killer.Health.IsDown == false)
+            {
+                killer.Health.ServerHeal(Stats.killHeal);
             }
 
             Runner.Despawn(Object);
@@ -322,8 +350,19 @@ public class NCGhost : NetworkBehaviour
             return;
         }
 
+        // 복귀 중에는 쏜 사람이 추적 범위 안에 있을 때만 돌아선다(멀리서 쏘면 회복하며 계속 돌아간다).
+        if (State == NCGhostState.Return)
+        {
+            if (_camp != null && _camp.Contains(attacker.transform.position, NCBalance.Get.ghostChaseMargin) == false)
+            {
+                return;
+            }
+
+            State = NCGhostState.Chase;
+        }
+
         _target = attacker;
-        _provoked = true;
+        LostTimer = TickTimer.None;
     }
 
     private void MoveTo(Vector3 destination, float stopping)
@@ -413,7 +452,7 @@ public class NCGhost : NetworkBehaviour
         }
         else if (State == NCGhostState.Return)
         {
-            color = Color.Lerp(color, Color.black, 0.45f); // 복귀 중(무적)
+            color = Color.Lerp(color, NCStyle.Success, 0.35f); // 복귀 중(회복)
         }
 
         if (_flashTimer > 0f)

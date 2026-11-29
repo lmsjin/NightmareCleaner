@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// 중립 유령 캠프(연회장). 등장할 때마다 기본·빠른·탱커 중 한 종류를 랜덤으로 고른다.
-/// 마지막 유령을 처치한 생존자에게 과충전을 주고 40초 뒤 다시 등장한다.
+/// 중립 유령 캠프. 종류는 고정(fixedType)이거나, 짝 캠프(pairWith)가 있으면 빠른·탱커를 서로 다르게 무작위로 나눈다.
+/// 마지막 유령을 처치한 생존자에게 종류별 보상을 주고 40초 뒤 다시 등장한다.
 /// 부분 처치는 유지된다(죽은 개체는 전멸 전까지 다시 나오지 않음).
 /// 씬 배치 NetworkObject — 영역·출현 지점은 씬에서 옮길 수 있다.
 /// </summary>
@@ -18,6 +18,10 @@ public class NCGhostCamp : NetworkBehaviour
     [Tooltip("활동 영역(트리거 박스). 벗어나면 복귀한다")]
     [SerializeField] private BoxCollider area;
     [SerializeField] private Transform[] spawnPoints;
+    [Tooltip("짝 캠프가 없을 때 나오는 유령 종류")]
+    [SerializeField] private NCGhostType fixedType = NCGhostType.Basic;
+    [Tooltip("좌우 짝 캠프. 지정하면 둘이 빠른·탱커를 서로 다르게 나눈다(짝이 살아 있으면 반대 종류, 둘 다 비면 무작위)")]
+    [SerializeField] private NCGhostCamp pairWith;
 
     [Networked] public NCGhostType Type { get; set; }
     [Networked] public int AliveCount { get; set; }
@@ -65,7 +69,7 @@ public class NCGhostCamp : NetworkBehaviour
     public void ServerStart()
     {
         ServerReset();
-        NCGhostType type = (NCGhostType)Random.Range(0, 3);
+        NCGhostType type = PickType();
         Type = type;
         int count = NCBalance.Get.GetGhost(type).count;
         NetworkObject prefab = ghostPrefab != null ? ghostPrefab : Resources.Load<NetworkObject>("NC_Ghost");
@@ -111,7 +115,7 @@ public class NCGhostCamp : NetworkBehaviour
             if (killer != null && killer.Health.IsDown == false)
             {
                 killer.Health.ServerEndProtection();
-                killer.Gun.ServerGrantOvercharge();
+                killer.ServerGrantReward(Type);
                 RewardSlot = killer.Slot;
                 RewardCount++;
                 NCSession.Instance.ServerCountLastHit(killer.Slot);
@@ -124,6 +128,21 @@ public class NCGhostCamp : NetworkBehaviour
         {
             ServerStart();
         }
+    }
+
+    private NCGhostType PickType()
+    {
+        if (pairWith == null)
+        {
+            return fixedType;
+        }
+
+        if (pairWith.IsActive)
+        {
+            return pairWith.Type == NCGhostType.Fast ? NCGhostType.Tank : NCGhostType.Fast;
+        }
+
+        return Random.Range(0, 2) == 0 ? NCGhostType.Fast : NCGhostType.Tank;
     }
 
     private Vector3 PickPosition(int index)

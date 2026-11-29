@@ -25,6 +25,9 @@ public class NCHud
     private readonly RectTransform _rootRect;
 
     private readonly Image _chargeIcon;
+    private readonly Sprite _overchargeSprite;
+    private readonly Sprite _speedSprite;
+    private readonly Sprite _healthSprite;
     private readonly TextMeshProUGUI _chargeText;
     private readonly Image _chargeFill;
     private readonly RectTransform _chargeBar;
@@ -129,6 +132,9 @@ public class NCHud
 
         // 과충전 (프리팹)
         _chargeIcon = _view.ChargeIcon;
+        _overchargeSprite = _chargeIcon != null ? _chargeIcon.sprite : null;
+        _speedSprite = Resources.Load<Sprite>("UI/Icon/mansion-clash-move-speed-up-512");
+        _healthSprite = Resources.Load<Sprite>("UI/Icon/mansion-clash-max-health-up-512");
         _chargeText = _view.ChargeText;
         _chargeFill = NCUiKit.NewBar("Bar", _view.ChargePanel, NCStyle.ShotOvercharge, out _chargeBar);
         NCUiKit.Place(_chargeBar, new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(160f, 12f));
@@ -269,7 +275,7 @@ public class NCHud
 
         if (meReady)
         {
-            TickCharge(me.Gun);
+            TickReward(me);
 
             if (down)
             {
@@ -400,23 +406,31 @@ public class NCHud
         }
     }
 
-    private void TickCharge(NCGun gun)
+    /// <summary>오른쪽 아래 보상 칸: 과충전(보유·사용 중) / 이동 속도 / 최대 체력 보상과 남은 시간.</summary>
+    private void TickReward(NCPlayer me)
     {
-        bool active = gun.IsOvercharged;
-        int state = active ? 2 : (gun.Charges > 0 ? 1 : 0);
+        NCGun gun = me.Gun;
+        bool timedReward = me.Reward == NCReward.Speed || me.Reward == NCReward.Health;
+        bool active = timedReward || gun.IsOvercharged;
+        // 0 없음 · 1 과충전 보유 · 2 과충전 사용 중 · 3 이동 속도 · 4 최대 체력
+        int state = me.Reward == NCReward.Speed ? 3 : me.Reward == NCReward.Health ? 4 : (gun.IsOvercharged ? 2 : (gun.Charges > 0 ? 1 : 0));
 
         if (state != _shownChargeState)
         {
             _shownChargeState = state;
             _shownChargeTenths = -1;
+            Color tone = state == 3 ? NCStyle.Success : state == 4 ? NCStyle.Danger : NCStyle.ShotOvercharge;
             _chargeText.text = state == 1 ? "사용 가능" : "충전 없음";
-            _chargeText.color = state == 0 ? NCStyle.TextDim : NCStyle.ShotOvercharge;
-            _chargeIcon.color = state == 0 ? new Color(1f, 1f, 1f, 0.3f) : (state == 1 ? Color.white : NCStyle.ShotOvercharge);
+            _chargeText.color = state == 0 ? NCStyle.TextDim : tone;
+            _chargeIcon.sprite = state == 3 && _speedSprite != null ? _speedSprite : state == 4 && _healthSprite != null ? _healthSprite : _overchargeSprite;
+            _chargeIcon.color = state == 0 ? new Color(1f, 1f, 1f, 0.3f) : (state == 2 ? NCStyle.ShotOvercharge : Color.white);
+            _chargeFill.color = tone;
         }
 
         if (active)
         {
-            int tenths = Mathf.CeilToInt(gun.OverchargeRemaining * 10f);
+            float remaining = timedReward ? me.RewardRemaining : gun.OverchargeRemaining;
+            int tenths = Mathf.CeilToInt(remaining * 10f);
             if (tenths != _shownChargeTenths)
             {
                 _shownChargeTenths = tenths;
@@ -425,7 +439,7 @@ public class NCHud
         }
 
         _chargeBar.gameObject.SetActive(active);
-        NCUiKit.SetBar(_chargeFill, gun.OverchargeRatio);
+        NCUiKit.SetBar(_chargeFill, timedReward ? me.RewardRatio : gun.OverchargeRatio);
     }
 
     private void DetectEvents(NCSession session, bool playing)
@@ -447,7 +461,7 @@ public class NCHud
             {
                 string who = camp.RewardSlot == 0 ? "1P" : "2P";
                 bool mine = NCPlayer.Local != null && NCPlayer.Local.Slot == camp.RewardSlot;
-                ShowMessage(mine ? "과충전 획득 · Q로 사용" : $"{who} 과충전 획득", NCStyle.ShotOvercharge);
+                ShowMessage(mine ? RewardMessage(camp.Type) : $"{who} {RewardName(camp.Type)} 획득", NCStyle.ShotOvercharge);
                 NCUi.PlaySound(NCSound.Reward);
             }
 
@@ -463,6 +477,27 @@ public class NCHud
         }
 
         _wasPlaying = playing;
+    }
+
+    public static string RewardName(NCGhostType type)
+    {
+        switch (type)
+        {
+            case NCGhostType.Fast: return "이동 속도";
+            case NCGhostType.Tank: return "최대 체력";
+            default: return "과충전";
+        }
+    }
+
+    private static string RewardMessage(NCGhostType type)
+    {
+        NCBalance balance = NCBalance.Get;
+        switch (type)
+        {
+            case NCGhostType.Fast: return $"이동 속도 +{Mathf.RoundToInt((balance.speedRewardMultiplier - 1f) * 100f)}% · {balance.speedRewardSeconds:0}초";
+            case NCGhostType.Tank: return $"최대 체력 +{balance.healthRewardAmount} · {balance.healthRewardSeconds:0}초";
+            default: return "과충전 획득 · Q로 사용";
+        }
     }
 
     public static string GhostLabel(NCGhostType type)

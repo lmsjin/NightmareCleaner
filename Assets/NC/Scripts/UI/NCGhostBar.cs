@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 유령 머리 위 체력바(모든 화면). 벽에 가리면 숨긴다.
-/// 복귀 중에는 맞지 않고 도착하면 회복하므로 어둡게 표시한다.
+/// 복귀 중에는 체력이 차오르므로 초록빛으로 표시한다.
 /// </summary>
 public class NCGhostBar
 {
@@ -45,7 +45,7 @@ public class NCGhostBar
         NCUiKit.SetBar(_fill, ghost.HpRatio);
 
         bool returning = ghost.State == NCGhostState.Return;
-        _fill.color = returning ? ghost.BodyColor() * new Color(0.4f, 0.4f, 0.4f, 1f) : ghost.BodyColor();
+        _fill.color = returning ? Color.Lerp(ghost.BodyColor(), NCStyle.Success, 0.6f) : ghost.BodyColor();
 
         int hp = Mathf.CeilToInt(ghost.Hp);
         if (hp != _shownHp)
@@ -55,6 +55,6 @@ public class NCGhostBar
         }
 
         // 밝은 채움 위에서는 어두운 글자, 어두운 배경에서는 밝은 글자
-        _text.color = returning || ghost.HpRatio < 0.55f ? NCStyle.Text : NCStyle.PanelDeep;
+        _text.color = ghost.HpRatio < 0.55f ? NCStyle.Text : NCStyle.PanelDeep;
     }
 }

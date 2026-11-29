@@ -76,10 +76,34 @@ public class NCHealth : NetworkBehaviour
             IsDown = true;
             RespawnTimer = TickTimer.CreateFromSeconds(Runner, NCBalance.Get.respawnSeconds);
             _player.ServerResetDash();
+            _player.ServerClearReward();
             _player.Gun.ServerResetAll();
         }
 
         return dealt;
+    }
+
+    /// <summary>체력 회복(최대치 초과 없음, 자연 회복 대기는 그대로). Host 전용.</summary>
+    public void ServerHeal(int amount)
+    {
+        if (Object.HasStateAuthority && IsDown == false && amount > 0)
+        {
+            Hp = Mathf.Min(MaxHp, Hp + amount);
+        }
+    }
+
+    /// <summary>탱커 보상 시작: 최대·현재 체력 증가. Host 전용.</summary>
+    public void ServerAddMaxHp(int amount)
+    {
+        MaxHp = NCBalance.Get.playerMaxHp + amount;
+        Hp = Mathf.Min(MaxHp, Hp + amount);
+    }
+
+    /// <summary>탱커 보상 종료: 최대 체력을 되돌리고 넘친 현재 체력만 정리. Host 전용.</summary>
+    public void ServerRestoreMaxHp()
+    {
+        MaxHp = NCBalance.Get.playerMaxHp;
+        Hp = Mathf.Min(Hp, MaxHp);
     }
 
     public void ServerEndProtection()

@@ -35,36 +35,36 @@ public class NCBalance : ScriptableObject
 
     [Header("플레이어")]
     public int playerMaxHp = 100;
-    public float playerMoveSpeed = 4.5f;
+    public float playerMoveSpeed = 5f;
     [Tooltip("탄환 판정용 몸 반경")]
     public float playerRadius = 0.35f;
 
     [Header("회복·부활")]
     public float regenDelaySeconds = 7f;
     public float regenPerSecond = 10f;
-    public float respawnSeconds = 5f;
-    public float protectSeconds = 3f;
+    public float respawnSeconds = 4f;
+    public float protectSeconds = 2f;
     [Tooltip("쓰러진 뒤 카메라가 상대를 따라가기(관전) 시작할 때까지(초)")]
     public float spectateDelaySeconds = 1f;
 
     [Header("사격 (투사체)")]
     public int shotDamage = 20;
-    public float fireInterval = 0.3f;
+    public float fireInterval = 0.28f;
     public int magazineSize = 12;
     public float reloadSeconds = 1.8f;
-    public float shotRange = 9f;
+    public float shotRange = 12f;
     public float bulletSpeed = 14f;
     public float bulletRadius = 0.15f;
 
     [Header("과충전 (Q) — 탄약 무제한 + 발사 간격 감소")]
-    public float overchargeSeconds = 8f;
-    public float overchargeFireInterval = 0.2f;
+    public float overchargeSeconds = 5f;
+    public float overchargeFireInterval = 0.168f;
 
     [Header("대쉬 (마우스 우클릭) — 무적 없음, 대쉬 중 사격 불가")]
-    public float dashDistance = 4f;
+    public float dashDistance = 3.5f;
     public float dashSeconds = 0.2f;
     [Tooltip("사용한 순간부터 다시 쓸 수 있을 때까지")]
-    public float dashCooldownSeconds = 4f;
+    public float dashCooldownSeconds = 4.5f;
 
     [System.Serializable]
     public class GhostStats
@@ -73,22 +73,37 @@ public class NCBalance : ScriptableObject
         public float hp;
         public float speed;
         public int damage;
-        [Tooltip("공격 시작부터 다음 공격 시작까지(준비 포함)")]
-        public float attackInterval;
+        [Tooltip("공격 준비(멈춰서 번쩍임). 끝날 때 범위 안이면 한 번 피해")]
         public float telegraph;
+        [Tooltip("공격 판정 뒤 멈춰 있는 시간")]
+        public float recovery;
+        [Tooltip("이 유령을 처치한 생존 플레이어가 회복하는 체력")]
+        public int killHeal;
         [Tooltip("탄환 판정용 몸 반경")]
         public float radius;
         public float bodyScale;
     }
 
-    [Header("유령 (캠프가 등장할 때 한 종류를 랜덤 선택)")]
-    public GhostStats basic = new GhostStats { count = 1, hp = 480, speed = 3.2f, damage = 8, attackInterval = 1.2f, telegraph = 0.35f, radius = 0.45f, bodyScale = 1f };
-    public GhostStats fast = new GhostStats { count = 1, hp = 480, speed = 4.5f, damage = 6, attackInterval = 1f, telegraph = 0.25f, radius = 0.4f, bodyScale = 0.8f };
-    public GhostStats tank = new GhostStats { count = 1, hp = 480, speed = 2.5f, damage = 20, attackInterval = 1.8f, telegraph = 0.6f, radius = 0.65f, bodyScale = 1.5f };
-    public float ghostDetectRange = 5f;
-    public float ghostAttackRange = 1f;
-    [Tooltip("맞아서 추적할 때 활동 영역 밖으로 쫓아가는 거리")]
-    public float ghostChaseMargin = 4f;
+    [Header("유령 보상 — 한 종류만 보유, 새 보상은 기존 보상을 교체, 사망 시 해제")]
+    [Tooltip("빠른 유령 보상: 이동 속도 배율과 시간(대쉬에는 영향 없음)")]
+    public float speedRewardMultiplier = 1.2f;
+    public float speedRewardSeconds = 12f;
+    [Tooltip("탱커 유령 보상: 최대·현재 체력 증가량과 시간")]
+    public int healthRewardAmount = 20;
+    public float healthRewardSeconds = 15f;
+
+    [Header("유령 (캠프마다 종류가 정해짐: 위 돌출부 기본, 좌우 방은 빠른·탱커를 무작위로 나눔)")]
+    public GhostStats basic = new GhostStats { count = 5, hp = 40, speed = 2.5f, damage = 8, telegraph = 0.5f, recovery = 1f, killHeal = 5, radius = 0.45f, bodyScale = 1f };
+    public GhostStats fast = new GhostStats { count = 3, hp = 60, speed = 4f, damage = 10, telegraph = 0.35f, recovery = 0.8f, killHeal = 8, radius = 0.4f, bodyScale = 0.8f };
+    public GhostStats tank = new GhostStats { count = 1, hp = 200, speed = 2f, damage = 20, telegraph = 0.8f, recovery = 1.4f, killHeal = 20, radius = 0.65f, bodyScale = 1.5f };
+    public float ghostDetectRange = 6f;
+    public float ghostAttackRange = 1.2f;
+    [Tooltip("추적 중인 유령이 활동 영역 밖으로 따라가는 거리. 목표도 이 범위 안에 있으면 계속 쫓는다(새로 알아채는 것은 영역 안에서만)")]
+    public float ghostChaseMargin = 3f;
+    [Tooltip("목표를 놓친 뒤 그 자리에서 다시 찾는 시간. 이 안에 목표가 돌아오면 추적을 이어 간다")]
+    public float ghostLostSeconds = 1.5f;
+    [Tooltip("복귀하는 동안 초당 회복하는 체력(최대 체력 대비 비율). 복귀 중에도 맞는다")]
+    public float ghostReturnHealPerSecond = 0.25f;
     [Tooltip("캠프 전멸 후 재등장까지")]
     public float campRespawnSeconds = 40f;
 

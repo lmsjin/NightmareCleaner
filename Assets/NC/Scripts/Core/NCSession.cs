@@ -363,7 +363,7 @@ public class NCSession : NetworkBehaviour
 
         foreach (NCPlayer player in NCPlayer.All)
         {
-            player.Gun.ServerResetCharges();
+            player.ServerClearReward();
             player.Ready = false;
         }
 
@@ -388,6 +388,7 @@ public class NCSession : NetworkBehaviour
         foreach (NCPlayer player in NCPlayer.All)
         {
             player.Ready = false;
+            player.ServerClearReward();
             player.Health.ServerResetFull();
             player.Gun.ServerResetAll();
             player.ServerMoveToSpawn();

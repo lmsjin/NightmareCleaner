@@ -2,6 +2,15 @@ using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 
+/// <summary>유령 보상(한 종류만 보유).</summary>
+public enum NCReward
+{
+    None,
+    Overcharge, // 기본 유령: 과충전 1회(NCGun이 보유·사용 상태를 가진다)
+    Speed,      // 빠른 유령: 이동 속도 증가
+    Health,     // 탱커 유령: 최대·현재 체력 증가
+}
+
 /// <summary>
 /// 플레이어 본체: 슬롯(1P/2P)·이동·대쉬·조준 회전·행동 가능 여부.
 ///
@@ -46,6 +55,8 @@ public class NCPlayer : NetworkBehaviour
     [Networked] public NetworkBool IsDummy { get; set; }
 
     [Networked] private TickTimer DashTimer { get; set; }
+    [Networked] public NCReward Reward { get; set; }
+    [Networked] private TickTimer RewardTimer { get; set; }
     [Networked] private TickTimer DashCooldown { get; set; }
     [Networked] private Vector3 DashDirection { get; set; }
     [Networked] private NetworkButtons PreviousButtons { get; set; }
@@ -161,8 +172,13 @@ public class NCPlayer : NetworkBehaviour
             }
         }
 
+        if (Object.HasStateAuthority)
+        {
+            ServerTickReward();
+        }
+
         // maxSpeed는 네트워크 값이 아니므로 재시뮬레이션에 대비해 매 Tick 다시 정한다.
-        _controller.maxSpeed = balance.playerMoveSpeed;
+        _controller.maxSpeed = balance.playerMoveSpeed * (Reward == NCReward.Speed ? balance.speedRewardMultiplier : 1f);
 
         if (canAct && IsDashing)
         {
@@ -264,6 +280,74 @@ public class NCPlayer : NetworkBehaviour
         if (session != null && session.Phase == NCPhase.Lobby)
         {
             Ready = ready;
+        }
+    }
+
+    /// <summary>보상 남은 시간(이동 속도·체력 보상만, 그 외 0).</summary>
+    public float RewardRemaining => (Reward == NCReward.Speed || Reward == NCReward.Health) ? Mathf.Max(0f, RewardTimer.RemainingTime(Runner) ?? 0f) : 0f;
+
+    public float RewardRatio
+    {
+        get
+        {
+            NCBalance balance = NCBalance.Get;
+            float total = Reward == NCReward.Speed ? balance.speedRewardSeconds : balance.healthRewardSeconds;
+            return total > 0f ? Mathf.Clamp01(RewardRemaining / total) : 0f;
+        }
+    }
+
+    /// <summary>캠프 막타 보상. 다른 보상이 있으면 교체하고, 같은 보상이면 시간만 갱신한다. Host 전용.</summary>
+    public void ServerGrantReward(NCGhostType type)
+    {
+        NCBalance balance = NCBalance.Get;
+        NCReward next = type == NCGhostType.Fast ? NCReward.Speed : (type == NCGhostType.Tank ? NCReward.Health : NCReward.Overcharge);
+
+        if (Reward != next)
+        {
+            ServerClearReward();
+            Reward = next;
+
+            if (next == NCReward.Health)
+            {
+                Health.ServerAddMaxHp(balance.healthRewardAmount);
+            }
+        }
+
+        switch (next)
+        {
+            case NCReward.Overcharge:
+                Gun.ServerGrantOvercharge();
+                break;
+            case NCReward.Speed:
+                RewardTimer = TickTimer.CreateFromSeconds(Runner, balance.speedRewardSeconds);
+                break;
+            case NCReward.Health:
+                RewardTimer = TickTimer.CreateFromSeconds(Runner, balance.healthRewardSeconds);
+                break;
+        }
+    }
+
+    /// <summary>보상을 모두 없앤다(교체·사망·경기 초기화). Host 전용.</summary>
+    public void ServerClearReward()
+    {
+        if (Reward == NCReward.Health)
+        {
+            Health.ServerRestoreMaxHp();
+        }
+
+        Gun.ServerResetCharges();
+        Reward = NCReward.None;
+        RewardTimer = TickTimer.None;
+    }
+
+    private void ServerTickReward()
+    {
+        bool timed = Reward == NCReward.Speed || Reward == NCReward.Health;
+        bool overchargeDone = Reward == NCReward.Overcharge && Gun.Charges == 0 && Gun.IsOvercharged == false;
+
+        if ((timed && RewardTimer.ExpiredOrNotRunning(Runner)) || overchargeDone)
+        {
+            ServerClearReward();
         }
     }
 

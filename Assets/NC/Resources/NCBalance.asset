@@ -22,53 +22,62 @@ MonoBehaviour:
   captureRadius: 4
   messageSeconds: 2
   playerMaxHp: 100
-  playerMoveSpeed: 4.5
+  playerMoveSpeed: 5
   playerRadius: 0.35
   regenDelaySeconds: 7
   regenPerSecond: 10
-  respawnSeconds: 5
-  protectSeconds: 3
+  respawnSeconds: 4
+  protectSeconds: 2
   spectateDelaySeconds: 1
   shotDamage: 20
-  fireInterval: 0.3
+  fireInterval: 0.28
   magazineSize: 12
   reloadSeconds: 1.8
-  shotRange: 9
+  shotRange: 12
   bulletSpeed: 14
   bulletRadius: 0.15
-  overchargeSeconds: 8
-  overchargeFireInterval: 0.2
-  dashDistance: 4
+  overchargeSeconds: 5
+  overchargeFireInterval: 0.168
+  dashDistance: 3.5
   dashSeconds: 0.2
-  dashCooldownSeconds: 4
+  dashCooldownSeconds: 4.5
+  speedRewardMultiplier: 1.2
+  speedRewardSeconds: 12
+  healthRewardAmount: 20
+  healthRewardSeconds: 15
   basic:
-    count: 1
-    hp: 480
-    speed: 3.2
+    count: 5
+    hp: 40
+    speed: 2.5
     damage: 8
-    attackInterval: 1.2
-    telegraph: 0.35
+    telegraph: 0.5
+    recovery: 1
+    killHeal: 5
     radius: 0.45
     bodyScale: 1
   fast:
-    count: 1
-    hp: 480
-    speed: 4.5
-    damage: 6
-    attackInterval: 1
-    telegraph: 0.25
+    count: 3
+    hp: 60
+    speed: 4
+    damage: 10
+    telegraph: 0.35
+    recovery: 0.8
+    killHeal: 8
     radius: 0.4
     bodyScale: 0.8
   tank:
     count: 1
-    hp: 480
-    speed: 2.5
+    hp: 200
+    speed: 2
     damage: 20
-    attackInterval: 1.8
-    telegraph: 0.6
+    telegraph: 0.8
+    recovery: 1.4
+    killHeal: 20
     radius: 0.65
     bodyScale: 1.5
-  ghostDetectRange: 5
-  ghostAttackRange: 1
-  ghostChaseMargin: 4
+  ghostDetectRange: 6
+  ghostAttackRange: 1.2
+  ghostChaseMargin: 3
+  ghostLostSeconds: 1.5
+  ghostReturnHealPerSecond: 0.25
   campRespawnSeconds: 40
