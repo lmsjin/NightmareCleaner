@@ -1,8 +1,8 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 
-// ±¸±Û¿¡¼­ °¡Á®¿Â ¹öÀü°ú ³»¿ëÀº °°°í, MonoBehaviour ¡æ static class·Î¸¸ ¹Ù²Ş.
-// (¿ÀºêÁ§Æ®¿¡ ºÙÀÌÁö ¾Ê°í SimpleCsvReader.Read("ÆÄÀÏ¸í") À¸·Î ¹Ù·Î ºÎ¸¦ ¼ö ÀÖ°Ô)
+// êµ¬ê¸€ì—ì„œ ê°€ì ¸ì˜¨ ë²„ì „ê³¼ ë‚´ìš©ì€ ê°™ê³ , MonoBehaviour â†’ static classë¡œë§Œ ë°”ê¿ˆ.
+// (ì˜¤ë¸Œì íŠ¸ì— ë¶™ì´ì§€ ì•Šê³  SimpleCsvReader.Read("íŒŒì¼ëª…") ìœ¼ë¡œ ë°”ë¡œ ë¶€ë¥¼ ìˆ˜ ìˆê²Œ)
 public static class SimpleCsvReader
 {
     public static List<Dictionary<string, string>> Read(string fileName)
@@ -12,7 +12,7 @@ public static class SimpleCsvReader
 
         if (csvFile == null)
         {
-            Debug.LogError($"CSV ÆÄÀÏÀ» Ã£À» ¼ö ¾ø½À´Ï´Ù: {fileName}");
+            Debug.LogError($"CSV íŒŒì¼ì„ ì°¾ì„ ìˆ˜ ì—†ìŠµë‹ˆë‹¤: {fileName}");
             return result;
         }
 

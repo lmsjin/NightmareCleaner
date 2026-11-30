@@ -1,11 +1,11 @@
-using System.Globalization;
+ï»¿using System.Globalization;
 using System.Reflection;
 using UnityEngine;
 
-// Data_Table.csvÀÇ "Unity ÇÊµå¸í" ¿­°ú °°Àº ÀÌ¸§ÀÇ NCBalance º¯¼ö¿¡ "°ª"À» ³Ö¾î ÁØ´Ù.
-//   playerMaxHp      ¡æ balance.playerMaxHp
-//   basic.hp         ¡æ balance.basic.hp   (Á¡(.)ÀÌ ÀÖÀ¸¸é ¾ÈÂÊ º¯¼ö±îÁö Ã£¾Æ µé¾î°¨)
-// »ç¿ë: NCBalanceCsvLoader.Apply(balance);
+// Data_Table.csvì˜ "Unity í•„ë“œëª…" ì—´ê³¼ ê°™ì€ ì´ë¦„ì˜ NCBalance ë³€ìˆ˜ì— "ê°’"ì„ ë„£ì–´ ì¤€ë‹¤.
+//   playerMaxHp      â†’ balance.playerMaxHp
+//   basic.hp         â†’ balance.basic.hp   (ì (.)ì´ ìˆìœ¼ë©´ ì•ˆìª½ ë³€ìˆ˜ê¹Œì§€ ì°¾ì•„ ë“¤ì–´ê°)
+// ì‚¬ìš©: NCBalanceCsvLoader.Apply(balance);
 public static class NCBalanceCsvLoader
 {
     const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
@@ -17,8 +17,8 @@ public static class NCBalanceCsvLoader
 
         foreach (var row in rows)
         {
-            if (row.TryGetValue("Unity ÇÊµå¸í", out string path) == false) continue;
-            if (row.TryGetValue("°ª", out string value) == false) continue;
+            if (row.TryGetValue("Unity í•„ë“œëª…", out string path) == false) continue;
+            if (row.TryGetValue("ê°’", out string value) == false) continue;
             if (string.IsNullOrEmpty(path)) continue;
 
             if (SetPath(balance, path.Split('.'), 0, value))
@@ -29,21 +29,21 @@ public static class NCBalanceCsvLoader
 
         if (rows.Count > 0 && applied == 0)
         {
-            Debug.LogError("CSV¿¡¼­ °ªÀ» ÇÏ³ªµµ ¸ø ³Ö¾ú½À´Ï´Ù. CSV¸¦ 'CSV UTF-8'·Î ÀúÀåÇß´ÂÁö È®ÀÎÇÏ¼¼¿ä.");
+            Debug.LogError("CSVì—ì„œ ê°’ì„ í•˜ë‚˜ë„ ëª» ë„£ì—ˆìŠµë‹ˆë‹¤. CSVë¥¼ 'CSV UTF-8'ë¡œ ì €ì¥í–ˆëŠ”ì§€ í™•ì¸í•˜ì„¸ìš”.");
         }
         else
         {
-            Debug.Log($"Data_Table: {applied}°³ °ª Àû¿ë");
+            Debug.Log($"Data_Table: {applied}ê°œ ê°’ ì ìš©");
         }
     }
 
-    // ¼º°øÇÏ¸é true. struct ¾ÈÀÇ °ªµµ ¹Ù²îµµ·Ï ¹Ù²Û °ªÀ» ´Ù½Ã ³Ö¾î ÁØ´Ù.
+    // ì„±ê³µí•˜ë©´ true. struct ì•ˆì˜ ê°’ë„ ë°”ë€Œë„ë¡ ë°”ê¾¼ ê°’ì„ ë‹¤ì‹œ ë„£ì–´ ì¤€ë‹¤.
     static bool SetPath(object obj, string[] parts, int index, string value)
     {
         FieldInfo field = obj.GetType().GetField(parts[index], Flags);
         if (field == null)
         {
-            Debug.LogWarning($"NCBalance¿¡ '{string.Join(".", parts)}' º¯¼ö°¡ ¾ø½À´Ï´Ù.");
+            Debug.LogWarning($"NCBalanceì— '{string.Join(".", parts)}' ë³€ìˆ˜ê°€ ì—†ìŠµë‹ˆë‹¤.");
             return false;
         }
 
@@ -51,7 +51,7 @@ public static class NCBalanceCsvLoader
         {
             if (TryConvert(value, field.FieldType, out object converted) == false)
             {
-                Debug.LogWarning($"'{string.Join(".", parts)}' °ª '{value}'¸¦ {field.FieldType.Name}(À¸)·Î ¹Ù²Ü ¼ö ¾ø½À´Ï´Ù.");
+                Debug.LogWarning($"'{string.Join(".", parts)}' ê°’ '{value}'ë¥¼ {field.FieldType.Name}(ìœ¼)ë¡œ ë°”ê¿€ ìˆ˜ ì—†ìŠµë‹ˆë‹¤.");
                 return false;
             }
 
@@ -62,7 +62,7 @@ public static class NCBalanceCsvLoader
         object child = field.GetValue(obj);
         if (child == null)
         {
-            Debug.LogWarning($"'{parts[index]}'°¡ ºñ¾î ÀÖ½À´Ï´Ù(null).");
+            Debug.LogWarning($"'{parts[index]}'ê°€ ë¹„ì–´ ìˆìŠµë‹ˆë‹¤(null).");
             return false;
         }
 

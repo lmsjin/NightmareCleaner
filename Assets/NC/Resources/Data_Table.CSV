@@ -1,52 +1,52 @@
 ﻿분류,항목,단위,초기값,직전값,값,Unity 필드명,데이터 타입,수정 날짜,비고
 플레이어,최대 체력,HP,100,100,100,playerMaxHp,int,27.11.27 / 16:20,
-플레이어,이동속도,유닛/초,4.5,100,30,playerMoveSpeed,float,27.11.27 / 16:20,이속 100은 너무 빠름
+플레이어,이동속도,유닛/초,4.5,8,5,playerMoveSpeed,float,26.11.30,이속 100은 너무 빠름 / 현재 에셋 값으로 맞춤
 사격,탄환 피해,HP,20,20,20,shotDamage,int,27.11.27 / 16:20,
-사격,발사 간격,초,0.3,0.1,0.15,fireInterval,float,27.11.27 / 16:20,
-사격,탄환 속도,유닛/초,14,30,20,bulletSpeed,float,27.11.27 / 16:20,
+사격,발사 간격,초,0.3,0.15,0.28,fireInterval,float,26.11.30,현재 에셋 값으로 맞춤
+사격,탄환 속도,유닛/초,14,20,14,bulletSpeed,float,26.11.30,현재 에셋 값으로 맞춤
 사격,사거리,유닛,9,20,12,shotRange,float,27.11.27 / 16:20,
-사격,탄창,발,12,300,25,magazineSize,int,27.11.27 / 16:20,
-사격,재장전,초,1.8,3,2.5,reloadSeconds,float,27.11.27 / 16:20,
-과충전,지속 시간,초,8,8,8,overchargeSeconds,float,27.11.27 / 16:20,
-과충전,발사 간격,초,0.2,0.2,0.2,overchargeFireInterval,float,27.11.27 / 16:20,
+사격,탄창,발,12,25,12,magazineSize,int,26.11.30,현재 에셋 값으로 맞춤
+사격,재장전,초,1.8,2.5,1.8,reloadSeconds,float,26.11.30,현재 에셋 값으로 맞춤
+과충전,지속 시간,초,8,8,5,overchargeSeconds,float,26.11.30,현재 에셋 값으로 맞춤
+과충전,발사 간격,초,0.2,0.2,0.168,overchargeFireInterval,float,26.11.30,현재 에셋 값으로 맞춤
 경기,제한 시간,초,300,300,300,matchSeconds,float,27.11.27 / 16:20,
 경기,지배율 증가,%p/초,1,1,1,dominancePerSecond,float,27.11.27 / 16:20,
-부활,부활 대기,초,5,5,5,respawnSeconds,float,27.11.27 / 16:20,
-부활,부활 보호(최대),초,3,3,3,protectSeconds,float,27.11.27 / 16:20,
+부활,부활 대기,초,5,5,4,respawnSeconds,float,26.11.30,현재 에셋 값으로 맞춤
+부활,부활 보호(최대),초,3,3,2,protectSeconds,float,26.11.30,현재 에셋 값으로 맞춤
 회복,회복 대기,초,7,7,7,regenDelaySeconds,float,27.11.27 / 16:20,
 회복,회복량,체력/초,10,10,10,regenPerSecond,float,27.11.27 / 16:20,
 점령,점령 구역 반경,유닛,4,4,4,captureRadius,float,27.11.27 / 16:20,
 캠프,재등장,초,40,40,40,campRespawnSeconds,float,27.11.27 / 16:20,
-유령,감지 거리,유닛,5,5,5,ghostDetectRange,float,27.11.27 / 16:20,
-유령,공격 거리,유닛,1,1,1,ghostAttackRange,float,27.11.27 / 16:20,
-유령-기본,마릿수,마리,1,1,1,basic.count,int,27.11.27 / 16:20,
-유령-기본,체력,HP,480,480,480,basic.hp,float,27.11.27 / 16:20,
-유령-기본,이동속도,유닛/초,3.2,3.2,3.2,basic.speed,float,27.11.27 / 16:20,
+유령,감지 거리,유닛,5,5,6,ghostDetectRange,float,26.11.30,현재 에셋 값으로 맞춤
+유령,공격 거리,유닛,1,1,1.2,ghostAttackRange,float,26.11.30,현재 에셋 값으로 맞춤
+유령-기본,마릿수,마리,1,1,5,basic.count,int,26.11.30,현재 에셋 값으로 맞춤
+유령-기본,체력,HP,480,480,40,basic.hp,float,26.11.30,현재 에셋 값으로 맞춤
+유령-기본,이동속도,유닛/초,3.2,3.2,2.5,basic.speed,float,26.11.30,현재 에셋 값으로 맞춤
 유령-기본,공격 피해,HP,8,8,8,basic.damage,int,27.11.27 / 16:20,
-유령-기본,공격 간격,초,1.2,1.2,1.2,basic.attackInterval,float,27.11.27 / 16:20,
-유령-기본,공격 준비,초,0.35,0.35,0.35,basic.telegraph,float,27.11.27 / 16:20,
-유령-빠른,마릿수,마리,1,1,1,fast.count,int,27.11.27 / 16:20,
-유령-빠른,체력,HP,480,480,480,fast.hp,float,27.11.27 / 16:20,
-유령-빠른,이동속도,유닛/초,4.5,4.5,4.5,fast.speed,float,27.11.27 / 16:20,
-유령-빠른,공격 피해,HP,6,6,6,fast.damage,int,27.11.27 / 16:20,
-유령-빠른,공격 간격,초,1,1,1,fast.attackInterval,float,27.11.27 / 16:20,
-유령-빠른,공격 준비,초,0.25,0.25,0.25,fast.telegraph,float,27.11.27 / 16:20,
+유령-기본,공격 후 멈춤,초,1.2,1.2,1,basic.recovery,float,26.11.30,현재 에셋 값으로 맞춤(attackInterval 필드가 없어 recovery로 바꿈)
+유령-기본,공격 준비,초,0.35,0.35,0.5,basic.telegraph,float,26.11.30,현재 에셋 값으로 맞춤
+유령-빠른,마릿수,마리,1,1,3,fast.count,int,26.11.30,현재 에셋 값으로 맞춤
+유령-빠른,체력,HP,480,480,60,fast.hp,float,26.11.30,현재 에셋 값으로 맞춤
+유령-빠른,이동속도,유닛/초,4.5,4.5,4,fast.speed,float,26.11.30,현재 에셋 값으로 맞춤
+유령-빠른,공격 피해,HP,6,6,10,fast.damage,int,26.11.30,현재 에셋 값으로 맞춤
+유령-빠른,공격 후 멈춤,초,1,1,0.8,fast.recovery,float,26.11.30,현재 에셋 값으로 맞춤(attackInterval 필드가 없어 recovery로 바꿈)
+유령-빠른,공격 준비,초,0.25,0.25,0.35,fast.telegraph,float,26.11.30,현재 에셋 값으로 맞춤
 유령-탱커,마릿수,마리,1,1,1,tank.count,int,27.11.27 / 16:20,
-유령-탱커,체력,HP,480,480,480,tank.hp,float,27.11.27 / 16:20,
-유령-탱커,이동속도,유닛/초,2.5,2.5,2.5,tank.speed,float,27.11.27 / 16:20,
+유령-탱커,체력,HP,480,480,200,tank.hp,float,26.11.30,현재 에셋 값으로 맞춤
+유령-탱커,이동속도,유닛/초,2.5,2.5,2,tank.speed,float,26.11.30,현재 에셋 값으로 맞춤
 유령-탱커,공격 피해,HP,20,20,20,tank.damage,int,27.11.27 / 16:20,
-유령-탱커,공격 간격,초,1.8,1.8,1.8,tank.attackInterval,float,27.11.27 / 16:20,
-유령-탱커,공격 준비,초,0.6,0.6,0.6,tank.telegraph,float,27.11.27 / 16:20,
+유령-탱커,공격 후 멈춤,초,1.8,1.8,1.4,tank.recovery,float,26.11.30,현재 에셋 값으로 맞춤(attackInterval 필드가 없어 recovery로 바꿈)
+유령-탱커,공격 준비,초,0.6,0.6,0.8,tank.telegraph,float,26.11.30,현재 에셋 값으로 맞춤
 판정,탄환 반경,유닛,0.15,0.15,0.15,bulletRadius,float,27.11.27 / 16:20,
 판정,플레이어 판정 반경,유닛,0.35,0.35,0.35,playerRadius,float,27.11.27 / 16:20,
 유령-기본,판정 반경,유닛,0.45,0.45,0.45,basic.radius,float,27.11.27 / 16:20,
 유령-빠른,판정 반경,유닛,0.4,0.4,0.4,fast.radius,float,27.11.27 / 16:20,
 유령-탱커,판정 반경,유닛,0.65,0.65,0.65,tank.radius,float,27.11.27 / 16:20,
 경기,시작 카운트다운,초,3,3,3,countdownSeconds,float,27.11.27 / 16:20,
-이동,대시 거리,유닛,4,4,4,dashDistance,float,27.11.27 / 16:20,
+이동,대시 거리,유닛,4,4,3.5,dashDistance,float,26.11.30,현재 에셋 값으로 맞춤
 이동,대시 지속 시간,초,0.2,0.2,0.2,dashSeconds,float,27.11.27 / 16:20,
-이동,대시 재사용 대기,초,4,4,4,dashCooldownSeconds,float,27.11.27 / 16:20,
-유령,추적 여유 거리,유닛,4,4,4,ghostChaseMargin,float,27.11.27 / 16:20,
+이동,대시 재사용 대기,초,4,4,4.5,dashCooldownSeconds,float,26.11.30,현재 에셋 값으로 맞춤
+유령,추적 여유 거리,유닛,4,4,3,ghostChaseMargin,float,26.11.30,현재 에셋 값으로 맞춤
 UI,안내 메시지 표시,초,2,2,2,messageSeconds,float,27.11.27 / 16:20,
 유령-기본,몸체 크기,배,1,1,1,basic.bodyScale,float,27.11.27 / 16:20,
 유령-빠른,몸체 크기,배,0.8,0.8,0.8,fast.bodyScale,float,27.11.27 / 16:20,
