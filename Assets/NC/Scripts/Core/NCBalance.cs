@@ -115,13 +115,18 @@ public class NCBalance : ScriptableObject
         {
             if (_cached == null)
             {
-                _cached = Resources.Load<NCBalance>("NCBalance");
+                NCBalance asset = Resources.Load<NCBalance>("NCBalance");
 
-                if (_cached == null)
+                if (asset == null)
                 {
                     Debug.LogWarning("[NCBalance] Resources/NCBalance.asset 이 없어 기본값을 사용합니다.");
                     _cached = CreateInstance<NCBalance>();
                 }
+                else
+                {
+                    _cached = Instantiate(asset);
+                }
+                NCBalanceCsvLoader.Apply(_cached);
             }
 
             return _cached;
