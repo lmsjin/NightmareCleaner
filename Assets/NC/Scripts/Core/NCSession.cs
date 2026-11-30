@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 
@@ -17,6 +18,14 @@ public enum NCZoneState
     SlotA,
     SlotB,
     Contested,
+}
+
+/// <summary>유령 이벤트 단계.</summary>
+public enum NCEventPhase
+{
+    None,    // 첫 예고 전
+    Warning, // 다음 등장 위치 예고 중
+    Active,  // 무리가 나와 있음(다음 예고가 끝나면 사라짐)
 }
 
 /// <summary>종료 사유.</summary>
@@ -64,6 +73,21 @@ public class NCSession : NetworkBehaviour
     [Networked, Capacity(2)] public NetworkArray<int> Shots => default;
     [Networked, Capacity(2)] public NetworkArray<int> Hits => default;
     [Networked, Capacity(2)] public NetworkArray<float> ZoneSeconds => default;
+
+    // 유령 이벤트(ghostEventMode). 캠프는 NCGhostCamp.Sorted() 번호로 가리킨다(모든 PC에서 같은 순서).
+    [Networked] public NCEventPhase EventPhase { get; set; }
+    [Networked] public int EventCamp { get; set; }           // 예고·진행 중인 캠프 번호, 없으면 -1
+    [Networked] private TickTimer EventTimer { get; set; }
+    [Networked] private int EventCount { get; set; }          // 지금까지 등장시킨 횟수(위치 순서용)
+    [Networked] private int EventFirstSide { get; set; }      // 0 = 서쪽 먼저, 1 = 동쪽 먼저
+    /// <summary>이번 무리에서 슬롯별로 받은 지배율(알림용).</summary>
+    [Networked, Capacity(2)] public NetworkArray<float> EventGain => default;
+
+    public NCGhostCamp EventCampObject => NCGhostCamp.FindBySortedIndex(EventCamp);
+
+    private const float CenterLineTolerance = 1f;                  // |x|가 이보다 작으면 가운데 줄 캠프
+    private readonly List<int> _eventQueue = new List<int>();      // Host 전용: 이번 바퀴에 남은 캠프 번호
+    public float EventRemaining => EventTimer.RemainingTime(Runner) ?? 0f;
 
     /// <summary>결과에 남길 남은 시간.</summary>
     [Networked] private float FinalRemaining { get; set; }
@@ -115,6 +139,7 @@ public class NCSession : NetworkBehaviour
         {
             Phase = NCPhase.Lobby;
             WinnerSlot = -1;
+            EventCamp = -1;
         }
     }
 
@@ -241,6 +266,13 @@ public class NCSession : NetworkBehaviour
         Phase = NCPhase.Countdown;
         PhaseTimer = TickTimer.CreateFromSeconds(Runner, NCBalance.Get.countdownSeconds);
 
+        // 유령 이벤트 모드에선 경기 중 정해진 시간에만 나온다(TickEvents).
+        if (NCBalance.Get.ghostEventMode)
+        {
+            EventFirstSide = Random.Range(0, 2);
+            return;
+        }
+
         foreach (NCGhostCamp camp in NCGhostCamp.All)
         {
             camp.ServerStart();
@@ -268,10 +300,15 @@ public class NCSession : NetworkBehaviour
             player.Health.ServerTick();
         }
 
-        // ② 캠프 전멸·보상
+        // ② 캠프 전멸·보상(이벤트 모드에선 보상 없음) → 유령 이벤트 예고·등장
         foreach (NCGhostCamp camp in NCGhostCamp.All)
         {
             camp.ServerTick();
+        }
+
+        if (NCBalance.Get.ghostEventMode)
+        {
+            TickEvents();
         }
 
         // ③ 점령 인원
@@ -322,6 +359,182 @@ public class NCSession : NetworkBehaviour
                 Finish(diff > 0f ? 0 : 1, NCEndCause.TimeUp);
             }
         }
+    }
+
+    // ───────── 유령 이벤트 (Host 전용) ─────────
+
+    /// <summary>
+    /// 첫 등장(ghostEventFirstSeconds)부터 ghostEventIntervalSeconds마다 방 하나에 유령 무리를 낸다.
+    /// 등장 ghostEventWarningSeconds 전에 위치를 예고하고, 새 무리가 나오면 이전 무리는 사라진다.
+    /// 위치 순서: 먼저 정한 쪽 → 반대쪽 → 가운데(연회장) 반복. 좌우는 점령지에서 같은 거리(맵 대칭).
+    /// </summary>
+    private void TickEvents()
+    {
+        NCBalance balance = NCBalance.Get;
+
+        if (EventTimer.IsRunning == false)
+        {
+            EventPhase = NCEventPhase.None;
+            EventTimer = TickTimer.CreateFromSeconds(Runner, Mathf.Max(0.1f, balance.ghostEventFirstSeconds - balance.ghostEventWarningSeconds));
+            return;
+        }
+
+        if (EventTimer.Expired(Runner) == false)
+        {
+            return;
+        }
+
+        if (EventPhase == NCEventPhase.Warning)
+        {
+            // 예고 끝: 이전 무리를 없애고 예고한 방에 새 무리를 낸다.
+            foreach (NCGhostCamp camp in NCGhostCamp.All)
+            {
+                camp.ServerClear();
+            }
+
+            EventGain.Set(0, 0f);
+            EventGain.Set(1, 0f);
+
+            NCGhostCamp next = EventCampObject;
+            if (next != null)
+            {
+                next.ServerStart();
+            }
+
+            EventCount++;
+            EventPhase = NCEventPhase.Active;
+            EventTimer = TickTimer.CreateFromSeconds(Runner, Mathf.Max(0.1f, balance.ghostEventIntervalSeconds - balance.ghostEventWarningSeconds));
+            return;
+        }
+
+        // 첫 예고 또는 진행 중 → 다음 위치 예고(지금 무리는 등장 때까지 남는다)
+        EventCamp = PickEventCamp(EventCount);
+        NCGhostCamp upcoming = EventCampObject;
+        if (upcoming != null && upcoming.IsActive == false)
+        {
+            upcoming.ServerPrepare(); // 나올 종류를 미리 정해 예고에 보여 준다
+        }
+
+        EventPhase = NCEventPhase.Warning;
+        EventTimer = TickTimer.CreateFromSeconds(Runner, balance.ghostEventWarningSeconds);
+    }
+
+    /// <summary>다음에 나올 캠프 번호. 한 바퀴(모든 캠프 한 번씩)를 섞어 두고 앞에서부터 꺼낸다. Host 전용.</summary>
+    private int PickEventCamp(int order)
+    {
+        if (_eventQueue.Count == 0)
+        {
+            BuildEventQueue();
+        }
+
+        if (_eventQueue.Count == 0)
+        {
+            return -1;
+        }
+
+        int next = _eventQueue[0];
+        _eventQueue.RemoveAt(0);
+        return next;
+    }
+
+    /// <summary>
+    /// 한 바퀴 순서를 만든다. 가운데 줄(x≈0) 캠프는 하나씩, 좌우 대칭 캠프는 짝으로 묶어 연달아 낸다
+    /// (짝 안에서 서·동 중 먼저 나오는 쪽은 번갈아 바꾼다). 묶음 순서는 무작위.
+    /// 좌우 짝은 점령지에서 거리가 같아(맵 대칭) 어느 쪽이 먼저 나와도 공정하다.
+    /// </summary>
+    private void BuildEventQueue()
+    {
+        List<NCGhostCamp> sorted = NCGhostCamp.Sorted();
+        int count = sorted.Count;
+        bool[] used = new bool[count];
+        List<int[]> units = new List<int[]>();
+
+        for (int i = 0; i < count; i++)
+        {
+            if (used[i])
+            {
+                continue;
+            }
+
+            used[i] = true;
+            Vector3 p = sorted[i].transform.position;
+            if (Mathf.Abs(p.x) < CenterLineTolerance)
+            {
+                units.Add(new[] { i });
+                continue;
+            }
+
+            // 거울 위치(-x, z)에 가장 가까운 짝
+            Vector3 mirror = new Vector3(-p.x, p.y, p.z);
+            int pair = -1;
+            float best = float.MaxValue;
+            for (int j = 0; j < count; j++)
+            {
+                if (used[j])
+                {
+                    continue;
+                }
+
+                float d = NCMath.FlatDistance(sorted[j].transform.position, mirror);
+                if (d < best)
+                {
+                    best = d;
+                    pair = j;
+                }
+            }
+
+            if (pair >= 0)
+            {
+                used[pair] = true;
+                units.Add(new[] { i, pair });
+            }
+            else
+            {
+                units.Add(new[] { i });
+            }
+        }
+
+        // 묶음 순서 섞기
+        for (int i = units.Count - 1; i > 0; i--)
+        {
+            int k = Random.Range(0, i + 1);
+            (units[i], units[k]) = (units[k], units[i]);
+        }
+
+        // 바퀴가 바뀔 때 방금 나온 방이 다시 첫 번째가 되지 않게
+        if (units.Count > 1 && System.Array.IndexOf(units[0], EventCamp) >= 0)
+        {
+            int[] first = units[0];
+            units.RemoveAt(0);
+            units.Add(first);
+        }
+
+        foreach (int[] unit in units)
+        {
+            if (unit.Length == 1)
+            {
+                _eventQueue.Add(unit[0]);
+                continue;
+            }
+
+            // unit[0]이 서쪽(x 순서). 먼저 나오는 쪽을 번갈아 바꾼다.
+            bool westFirst = EventFirstSide == 0;
+            _eventQueue.Add(westFirst ? unit[0] : unit[1]);
+            _eventQueue.Add(westFirst ? unit[1] : unit[0]);
+            EventFirstSide = 1 - EventFirstSide;
+        }
+    }
+
+    /// <summary>유령 이벤트 점수. 100%를 넘지 않는다. Tick ①(피해) 안에서 불리므로 ④·⑤의 판정 순서는 그대로다.</summary>
+    public void ServerAddDominance(int slot, float amount)
+    {
+        if (slot < 0 || slot > 1 || amount <= 0f || IsPlaying == false)
+        {
+            return;
+        }
+
+        Dominance.Set(slot, Mathf.Min(WinDominance, Dominance[slot] + amount));
+        EventGain.Set(slot, EventGain[slot] + amount);
     }
 
     // ───────── 통계 (Host 전용) ─────────
@@ -394,8 +607,15 @@ public class NCSession : NetworkBehaviour
             player.ServerMoveToSpawn();
         }
 
+        EventPhase = NCEventPhase.None;
+        EventCamp = -1;
+        EventTimer = TickTimer.None;
+        EventCount = 0;
+        _eventQueue.Clear();
+
         for (int slot = 0; slot < 2; slot++)
         {
+            EventGain.Set(slot, 0f);
             Dominance.Set(slot, 0f);
             Kills.Set(slot, 0);
             Deaths.Set(slot, 0);

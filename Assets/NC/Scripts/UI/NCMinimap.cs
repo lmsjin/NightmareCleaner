@@ -96,9 +96,12 @@ public class NCMinimap
             return;
         }
 
+        bool sessionValid = session != null && session.Object != null && session.Object.IsValid;
+        NCGhostCamp warned = sessionValid && session.EventPhase == NCEventPhase.Warning ? session.EventCampObject : null;
+
         foreach (CampMark camp in _camps)
         {
-            camp.Tick();
+            camp.Tick(warned);
         }
 
         if (session != null && session.Object != null && session.Object.IsValid)
@@ -137,19 +140,33 @@ public class NCMinimap
             NCUiKit.Stretch(_text.rectTransform);
         }
 
-        public void Tick()
+        /// <summary>warned: 유령 이벤트로 예고 중인 캠프(깜빡이며 나올 종류를 보여 준다).</summary>
+        public void Tick(NCGhostCamp warned)
         {
             if (_camp == null || _camp.Object == null || _camp.Object.IsValid == false)
             {
                 return;
             }
 
-            int state = _camp.IsActive ? 1 + (int)_camp.Type : 0;
+            bool warning = warned == _camp && _camp.IsActive == false;
+            int state = warning ? 10 + (int)_camp.Type : (_camp.IsActive ? 1 + (int)_camp.Type : 0);
             if (state != _shown)
             {
                 _shown = state;
-                _frame.color = state >= 1 ? NCStyle.GhostTelegraph : NCStyle.BrassDim;
                 _text.text = state >= 1 ? NCHud.GhostLabel(_camp.Type).Replace(" 유령", "") : "";
+            }
+
+            if (warning)
+            {
+                Color color = NCStyle.GhostTelegraph;
+                color.a = 0.25f + 0.75f * Mathf.PingPong(Time.time * 2.5f, 1f);
+                _frame.color = color;
+                _text.color = color;
+            }
+            else
+            {
+                _frame.color = state >= 1 ? NCStyle.GhostTelegraph : NCStyle.BrassDim;
+                _text.color = NCStyle.Text;
             }
         }
     }

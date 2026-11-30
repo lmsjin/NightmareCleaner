@@ -18,6 +18,9 @@ public class NCBulletSystem : NetworkBehaviour
         public Vector3 Position;
         public Vector3 Direction;
         public float Remaining;
+        public int Damage;       // 튕길 때마다 줄어든다
+        public int Bounces;      // 지금까지 튕긴 횟수
+        public bool Overcharged; // 튕긴 뒤 다시 그릴 때 모양·색
     }
 
     private struct Hit
@@ -77,6 +80,8 @@ public class NCBulletSystem : NetworkBehaviour
             Position = body,
             Direction = direction,
             Remaining = balance.shotRange + offset,
+            Damage = balance.shotDamage,
+            Overcharged = overcharged,
         };
 
         _bullets.Add(bullet);
@@ -94,9 +99,9 @@ public class NCBulletSystem : NetworkBehaviour
         {
             Bullet bullet = _bullets[i];
             float step = Mathf.Min(balance.bulletSpeed * Runner.DeltaTime, bullet.Remaining);
-            float nearest = WallDistance(bullet.Position, bullet.Direction, step, radius);
+            float nearest = WallHit(bullet.Position, bullet.Direction, step, radius, out Vector3 wallNormal);
             bool blocked = nearest < step;
-            Hit hit = new Hit { Damage = balance.shotDamage, Slot = bullet.Slot, Origin = bullet.Position - bullet.Direction };
+            Hit hit = new Hit { Damage = bullet.Damage, Slot = bullet.Slot, Origin = bullet.Position - bullet.Direction };
 
             foreach (NCPlayer player in NCPlayer.All)
             {
@@ -131,6 +136,13 @@ public class NCBulletSystem : NetworkBehaviour
             {
                 _hits.Add(hit);
                 NCSession.Instance.ServerCountHit(bullet.Slot);
+            }
+
+            // 벽·가구에 막혔고 남은 튕김이 있으면 반사해서 계속 날아간다(남은 사거리만큼, 피해는 줄어듦).
+            if (struck == false && blocked && bullet.Remaining > 0.0001f && TryBounce(bullet, wallNormal, balance))
+            {
+                RpcBounce(bullet.Id, bullet.Position, bullet.Direction, bullet.Remaining, bullet.Overcharged);
+                continue;
             }
 
             if (struck || blocked || bullet.Remaining <= 0.0001f)
@@ -212,10 +224,48 @@ public class NCBulletSystem : NetworkBehaviour
         return true;
     }
 
+    /// <summary>
+    /// 튕김: 맞은 면의 수평 법선으로 방향을 반사하고 벽에서 살짝 띄운다. 남은 튕김이 없거나
+    /// 법선이 수평 성분이 없으면(바닥·천장) false.
+    /// </summary>
+    private static bool TryBounce(Bullet bullet, Vector3 normal, NCBalance balance)
+    {
+        if (bullet.Bounces >= balance.bulletBounces)
+        {
+            return false;
+        }
+
+        Vector3 flatNormal = NCMath.Flat(normal);
+        if (flatNormal.sqrMagnitude < 0.01f)
+        {
+            return false;
+        }
+
+        flatNormal.Normalize();
+        Vector3 reflected = NCMath.Flat(Vector3.Reflect(bullet.Direction, flatNormal));
+        if (reflected.sqrMagnitude < 0.01f)
+        {
+            return false;
+        }
+
+        bullet.Direction = reflected.normalized;
+        bullet.Position += flatNormal * (balance.bulletRadius + 0.02f); // 다음 Tick에 같은 벽에 바로 걸리지 않게
+        bullet.Bounces++;
+        bullet.Damage = Mathf.Max(1, Mathf.RoundToInt(bullet.Damage * balance.bounceDamageMultiplier));
+        return true;
+    }
+
     /// <summary>차단 지형까지의 거리(플레이어·유령·트리거 제외). 없으면 range. radius 0이면 선으로 검사.</summary>
     public static float WallDistance(Vector3 from, Vector3 direction, float range, float radius)
     {
+        return WallHit(from, direction, range, radius, out _);
+    }
+
+    /// <summary>WallDistance와 같고, 가장 가까운 면의 법선도 돌려준다(없으면 zero).</summary>
+    public static float WallHit(Vector3 from, Vector3 direction, float range, float radius, out Vector3 normal)
+    {
         float nearest = range;
+        normal = Vector3.zero;
         RaycastHit[] hits = radius > 0f
             ? Physics.SphereCastAll(from, radius, direction, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
             : Physics.RaycastAll(from, direction, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
@@ -227,6 +277,8 @@ public class NCBulletSystem : NetworkBehaviour
                 && hit.collider.GetComponentInParent<NCGhost>() == null)
             {
                 nearest = hit.distance;
+                // 처음부터 겹쳐 있으면(distance 0) 법선이 진행 반대 방향으로 나온다 → 그대로 되돌아간다
+                normal = hit.distance > 0f ? hit.normal : -direction;
             }
         }
 
@@ -265,6 +317,19 @@ public class NCBulletSystem : NetworkBehaviour
                 shot.StopAt(position, impact);
             }
         }
+    }
+
+    /// <summary>튕김: 지금 탄 그림을 벽에서 끝내고(작은 충돌 연출), 튕긴 방향으로 남은 거리만큼 새로 띄운다.</summary>
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RpcBounce(int id, Vector3 position, Vector3 direction, float remaining, NetworkBool overcharged)
+    {
+        if (_shots.TryGetValue(id, out NCFxShot shot) && shot != null)
+        {
+            shot.StopAt(position, true);
+        }
+
+        _shots[id] = NCFx.Launch(position, direction, NCBalance.Get.bulletSpeed, remaining,
+            overcharged, overcharged ? NCStyle.ShotOvercharge : NCStyle.ShotNormal);
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]

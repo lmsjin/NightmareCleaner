@@ -34,8 +34,49 @@ public class NCGhostCamp : NetworkBehaviour
     public bool IsActive => AliveCount > 0;
     public Bounds AreaBounds => area != null ? area.bounds : new Bounds(transform.position, Vector3.one * 4f);
 
+    /// <summary>화면용 방 이름. 오브젝트 이름 "Camp_북서" → "북서".</summary>
+    public string Label => name.StartsWith("Camp_") ? name.Substring(5) : name;
+
+    /// <summary>유령 이벤트: 체력 1을 깎을 때 받는 지배율(%p). 무리 전체를 다 깎으면 eventBonus.</summary>
+    public float PointsPerHp
+    {
+        get
+        {
+            NCBalance.GhostStats stats = NCBalance.Get.GetGhost(Type);
+            float total = stats.count * stats.hp;
+            return total > 0f ? stats.eventBonus / total : 0f;
+        }
+    }
+
     private bool _wiped;
     private int _lastHitSlot = -1;
+    private bool _prepared; // 예고 때 종류를 정했는지(ServerPrepare)
+
+    private static readonly List<NCGhostCamp> SortedCache = new List<NCGhostCamp>();
+
+    /// <summary>
+    /// x(서→동), 같으면 z 순서로 정렬한 캠프 목록. 씬 배치라 모든 PC에서 같은 순서 → 번호를 네트워크로 주고받는다.
+    /// 캠프 셋이면 0 = 서쪽, 1 = 가운데, 2 = 동쪽.
+    /// </summary>
+    public static List<NCGhostCamp> Sorted()
+    {
+        SortedCache.Clear();
+        SortedCache.AddRange(All);
+        SortedCache.Sort((a, b) =>
+        {
+            Vector3 pa = a.transform.position;
+            Vector3 pb = b.transform.position;
+            int byX = pa.x.CompareTo(pb.x);
+            return byX != 0 ? byX : pa.z.CompareTo(pb.z);
+        });
+        return SortedCache;
+    }
+
+    public static NCGhostCamp FindBySortedIndex(int index)
+    {
+        List<NCGhostCamp> sorted = Sorted();
+        return index >= 0 && index < sorted.Count ? sorted[index] : null;
+    }
 
     private void Awake()
     {
@@ -65,11 +106,19 @@ public class NCGhostCamp : NetworkBehaviour
         _lastHitSlot = -1;
     }
 
-    /// <summary>새 세대를 생성한다.</summary>
+    /// <summary>유령 이벤트 예고: 나올 종류를 미리 정한다(예고 알림·미니맵에 보여 주기 위해). Host 전용.</summary>
+    public void ServerPrepare()
+    {
+        Type = PickType();
+        _prepared = true;
+    }
+
+    /// <summary>새 세대를 생성한다. 예고(ServerPrepare)로 정한 종류가 있으면 그대로 쓴다.</summary>
     public void ServerStart()
     {
+        NCGhostType type = _prepared ? Type : PickType();
+        _prepared = false;
         ServerReset();
-        NCGhostType type = PickType();
         Type = type;
         int count = NCBalance.Get.GetGhost(type).count;
         NetworkObject prefab = ghostPrefab != null ? ghostPrefab : Resources.Load<NetworkObject>("NC_Ghost");
@@ -99,9 +148,47 @@ public class NCGhostCamp : NetworkBehaviour
         _lastHitSlot = attackerSlot;
     }
 
+    /// <summary>
+    /// 유령 이벤트: 유령이 최저 체력보다 더 깎인 만큼(hpScored) 쏜 사람에게 지배율을 준다.
+    /// 쏜 사람이 중앙 점령지 안이면 주지 않는다(점령과 사냥을 동시에 못 하게). Host 전용.
+    /// </summary>
+    public void ServerAward(int attackerSlot, float hpScored)
+    {
+        NCSession session = NCSession.Instance;
+        NCPlayer attacker = NCPlayer.FindBySlot(attackerSlot);
+        if (NCBalance.Get.ghostEventMode == false || session == null || attacker == null || hpScored <= 0f
+            || session.IsInZone(attacker.transform.position))
+        {
+            return;
+        }
+
+        session.ServerAddDominance(attackerSlot, hpScored * PointsPerHp);
+    }
+
+    /// <summary>이 캠프의 남은 유령을 모두 없앤다(다음 이벤트가 시작될 때). Host 전용.</summary>
+    public void ServerClear()
+    {
+        for (int i = NCGhost.All.Count - 1; i >= 0; i--)
+        {
+            NCGhost ghost = NCGhost.All[i];
+            if (ghost != null && ghost.Camp == this && ghost.Object != null && ghost.Object.IsValid)
+            {
+                Runner.Despawn(ghost.Object);
+            }
+        }
+
+        ServerReset();
+    }
+
     public void ServerTick()
     {
         if (AliveCount > 0)
+        {
+            return;
+        }
+
+        // 유령 이벤트: 재등장·막타 보상 없음(등장은 NCSession이 정한다).
+        if (NCBalance.Get.ghostEventMode)
         {
             return;
         }

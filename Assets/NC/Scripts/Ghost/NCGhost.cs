@@ -46,6 +46,10 @@ public class NCGhost : NetworkBehaviour
     private NCGhostCamp _camp;
     private Vector3 _home;
     private NCPlayer _target;
+    private float _lowestHp; // 지금까지 내려간 최저 체력. 이보다 더 깎일 때만 지배율을 준다(회복 뒤 다시 깎아 점수 뽑기 방지)
+
+    /// <summary>이 유령이 속한 캠프(Host에서만 설정).</summary>
+    public NCGhostCamp Camp => _camp;
 
     // 연출
     private Color _shownColor = new Color(-1f, -1f, -1f, -1f);
@@ -108,6 +112,7 @@ public class NCGhost : NetworkBehaviour
         if (Object.HasStateAuthority)
         {
             Hp = Stats.hp;
+            _lowestHp = Hp;
             SetupAgent();
         }
 
@@ -318,6 +323,19 @@ public class NCGhost : NetworkBehaviour
 
         float dealt = Mathf.Min(Hp, amount);
         Hp -= amount;
+
+        // 유령 이벤트 점수: 최저 체력보다 더 내려간 부분만(복귀 회복분은 다시 점수가 되지 않음)
+        float after = Mathf.Max(0f, Hp);
+        if (after < _lowestHp)
+        {
+            float scored = _lowestHp - after;
+            _lowestHp = after;
+
+            if (_camp != null)
+            {
+                _camp.ServerAward(attackerSlot, scored);
+            }
+        }
 
         if (Hp <= 0f)
         {

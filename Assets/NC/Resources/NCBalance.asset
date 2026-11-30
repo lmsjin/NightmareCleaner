@@ -36,6 +36,8 @@ MonoBehaviour:
   shotRange: 12
   bulletSpeed: 14
   bulletRadius: 0.15
+  bulletBounces: 2
+  bounceDamageMultiplier: 0.5
   overchargeSeconds: 5
   overchargeFireInterval: 0.168
   dashDistance: 3.5
@@ -55,6 +57,7 @@ MonoBehaviour:
     killHeal: 5
     radius: 0.45
     bodyScale: 1
+    eventBonus: 15
   fast:
     count: 3
     hp: 60
@@ -65,6 +68,7 @@ MonoBehaviour:
     killHeal: 8
     radius: 0.4
     bodyScale: 0.8
+    eventBonus: 18
   tank:
     count: 1
     hp: 200
@@ -75,9 +79,14 @@ MonoBehaviour:
     killHeal: 20
     radius: 0.65
     bodyScale: 1.5
+    eventBonus: 18
   ghostDetectRange: 6
   ghostAttackRange: 1.2
   ghostChaseMargin: 3
   ghostLostSeconds: 1.5
   ghostReturnHealPerSecond: 0.25
   campRespawnSeconds: 40
+  ghostEventMode: 1
+  ghostEventFirstSeconds: 30
+  ghostEventIntervalSeconds: 60
+  ghostEventWarningSeconds: 15
