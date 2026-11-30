@@ -34,6 +34,7 @@ public class NCCameraRig : MonoBehaviour
     {
         _instance = this;
         _target = _pendingTarget;
+        NCWallFade.Clear(); // 씬을 다시 불렀으면 이전 반투명 상태를 버린다
     }
 
     private void OnDestroy()
@@ -47,7 +48,12 @@ public class NCCameraRig : MonoBehaviour
     private void LateUpdate()
     {
         Follow();
+
+        // 카메라와 캐릭터 사이를 가리는 벽·가구를 반투명하게(내 화면만)
+        NCWallFade.Tick(transform, _followed);
     }
+
+    private Transform _followed; // 지금 카메라가 따라가는 캐릭터(관전 중이면 상대)
 
     /// <summary>지금 상대를 관전 중인지(HUD 안내용).</summary>
     public static bool IsSpectating { get; private set; }
@@ -57,12 +63,14 @@ public class NCCameraRig : MonoBehaviour
         if (_target == null)
         {
             IsSpectating = false;
+            _followed = null;
             return;
         }
 
         NCPlayer opponent = SpectateTarget();
         IsSpectating = opponent != null;
         Transform follow = IsSpectating ? opponent.transform : _target;
+        _followed = follow;
 
         // 각도는 오프셋으로 정해지는 고정값이라 위치만 옮긴다(회전 흔들림 없음).
         transform.position = follow.position + offset;
