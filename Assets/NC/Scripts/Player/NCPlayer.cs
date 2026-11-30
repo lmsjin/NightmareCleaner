@@ -15,7 +15,7 @@ public enum NCReward
 /// 플레이어 본체: 슬롯(1P/2P)·이동·대쉬·조준 회전·행동 가능 여부.
 ///
 /// 프리팹 구성(빌더가 생성): NetworkObject · CharacterController · NetworkCharacterController ·
-/// NCPlayer · NCHealth · NCGun, 자식 "Body"(색이 바뀌는 몸통)·"Nozzle"(총구).
+/// NCPlayer · NCHealth · NCGun · NCPlayerVisual, 자식 "Body"(캐릭터 모델)·"Nozzle"(총구).
 /// </summary>
 [RequireComponent(typeof(NetworkCharacterController))]
 public class NCPlayer : NetworkBehaviour
@@ -42,7 +42,6 @@ public class NCPlayer : NetworkBehaviour
         return null;
     }
 
-    [SerializeField] private Renderer bodyRenderer;
     [SerializeField] private Transform nozzle;
 
     /// <summary>0 = 1P(파랑), 1 = 2P(노랑).</summary>
@@ -66,9 +65,6 @@ public class NCPlayer : NetworkBehaviour
 
     /// <summary>대쉬를 다시 쓸 수 있을 때까지의 진행도(1이면 사용 가능).</summary>
     public float DashReadyRatio => Mathf.Clamp01(1f - (DashCooldown.RemainingTime(Runner) ?? 0f) / NCBalance.Get.dashCooldownSeconds);
-
-    /// <summary>슬롯 색이 칠해지는 몸통 렌더러(피격 깜빡임에도 쓴다).</summary>
-    public Renderer BodyRenderer => bodyRenderer;
 
     public NCHealth Health { get; private set; }
     public NCGun Gun { get; private set; }
@@ -113,8 +109,6 @@ public class NCPlayer : NetworkBehaviour
             Local = this;
             NCCameraRig.SetTarget(transform);
         }
-
-        ApplyColor();
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)
@@ -368,14 +362,6 @@ public class NCPlayer : NetworkBehaviour
         {
             _controller.Teleport(point.position, point.rotation);
             _controller.Velocity = Vector3.zero;
-        }
-    }
-
-    private void ApplyColor()
-    {
-        if (bodyRenderer != null)
-        {
-            bodyRenderer.material.color = SlotColor;
         }
     }
 }

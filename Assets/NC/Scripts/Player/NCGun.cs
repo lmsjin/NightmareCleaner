@@ -19,6 +19,9 @@ public class NCGun : NetworkBehaviour
     /// <summary>과충전 보유 수(0 또는 1).</summary>
     [Networked] public int Charges { get; set; }
 
+    /// <summary>발사 횟수(연출 전용: 모든 화면에서 사격 애니메이션을 켜는 데 쓴다).</summary>
+    [Networked] public int ShotCount { get; set; }
+
     public bool IsOvercharged => OverchargeTimer.IsRunning && OverchargeTimer.Expired(Runner) == false;
     public float OverchargeRemaining => IsOvercharged ? OverchargeTimer.RemainingTime(Runner) ?? 0f : 0f;
     public float OverchargeRatio => Mathf.Clamp01(OverchargeRemaining / NCBalance.Get.overchargeSeconds);
@@ -122,6 +125,7 @@ public class NCGun : NetworkBehaviour
 
         bool overcharged = IsOvercharged;
         FireCooldown = TickTimer.CreateFromSeconds(Runner, overcharged ? balance.overchargeFireInterval : balance.fireInterval);
+        ShotCount++;
         if (overcharged == false)
         {
             Ammo--;

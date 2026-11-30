@@ -58,11 +58,12 @@
 | `Core/NCSession` | 경기 단계, 점령, 지배율, 승패, 초기화, 결과 통계(판정에 쓰지 않음) |
 | `Core/NCLauncher` | 방 생성·참가, 플레이어 생성, 입력 수집 |
 | `Player/NCPlayer` | 슬롯, 이동, 대쉬, 조준, 스폰 이동 |
+| `Player/NCPlayerVisual` | 플레이어 외형 연출(모든 화면). 모델 `NC_Player/Body/Model`(FBX `NC/Resources/FBX/Character`, 키 1.6), Animator `FBX/Character/Animators/Player.controller`의 상태(Idle·Walk·Shot·Reload·BeShot·Down·DownWait·Restart)를 코드가 CrossFade한다. 우선순위: 쓰러짐 → 일어남 → 재장전 → 사격(과충전 포함) → 피격 → 걷기/대기. FBX의 `clean` 클립은 쓰지 않는다. 발사는 `NCGun.ShotCount`, 피격은 `NCHealth.HitCount`로 안다. 색은 텍스처 위 틴트: 평소 `slot1Tint`/`slot2Tint`(NC_Player 인스펙터, UI 슬롯색과 별개), 피격 빨강, 쓰러짐 어둡게 |
 | `Player/NCHealth` | 체력, 자연 회복, 사망·부활, 부활 보호 |
 | `Player/NCGun` | 탄창, 자동 재장전, 과충전, 발사 요청 |
 | `World/NCBulletSystem` | 탄환 이동·명중(Host), 탄환 연출 RPC |
 | `World/NCGhostCamp` | 캠프 생성·전멸·보상·재등장 |
-| `Ghost/NCGhost` | 유령 FSM: 대기·추적·공격·복귀 |
+| `Ghost/NCGhost` | 유령 FSM: 대기·추적·공격·복귀. 외형은 `NC_Ghost/Body/Model_Basic·Fast·Tank`(FBX `NC/Resources/FBX/Ghost`, Basic·Tank는 모델 정면이 -X라 Y 90° 회전) 중 `Type`에 맞는 하나만 켠다. Animator(`FBX/Ghost/Animators/Ghost_*.controller`, bool `Moving`: 대기 `move`/`idle` ↔ 이동 `run`)는 각 PC에서 위치 변화로 켜고 끈다. 경고·복귀·피격 색은 텍스처 위에 틴트(MaterialPropertyBlock)로만 섞는다 |
 | `UI/NCUi` | 화면 전환. HUD `NCHud`, 머리 위 체력·탄창·대쉬 대기 `NCOverhead`, 유령 체력바 `NCGhostBar`, 결과 `NCResultScreen`, 미니맵 `NCMinimap` |
 | `Fx/NCFx` | 풀링 연출 |
 | `Core/NCCameraRig` | 쿼터뷰 카메라. 씬 `Main Camera`의 offset (0, 11, -7.2)·lookHeight 0.8·FOV 50 → 각도 약 55°, 거리 13.1(2026-11-30에 15.5에서 가깝게). 시점은 쿼터뷰 유지로 결정(1·3인칭 검토 후) |

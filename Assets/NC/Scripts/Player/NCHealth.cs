@@ -26,10 +26,6 @@ public class NCHealth : NetworkBehaviour
     private NCPlayer _player;
     private float _regen; // Host: 1 미만의 회복 누적
 
-    private Color _shownColor = new Color(-1f, -1f, -1f, -1f);
-    private int _seenHitCount;
-    private float _flashTimer;
-    private Transform _body;
     private GameObject _shield;
 
     private void Awake()
@@ -43,9 +39,6 @@ public class NCHealth : NetworkBehaviour
         {
             ServerResetFull();
         }
-
-        _seenHitCount = HitCount;
-        _body = transform.Find("Body");
 
         MeshRenderer shield = NCFx.NewShape(NCFx.SphereMesh, "Shield", transform);
         shield.transform.localPosition = Vector3.up * 0.9f;
@@ -157,33 +150,9 @@ public class NCHealth : NetworkBehaviour
 
     // ───────── 연출 (모든 화면) ─────────
 
+    // 몸 색·피격 번쩍임·쓰러지는 동작은 NCPlayerVisual이 맡는다.
     public override void Render()
     {
-        if (HitCount != _seenHitCount)
-        {
-            _seenHitCount = HitCount;
-            _flashTimer = 0.15f;
-        }
-
-        _flashTimer -= Time.deltaTime;
-
-        if (_body != null)
-        {
-            Quaternion tilt = IsDown ? Quaternion.Euler(80f, 0f, 0f) : Quaternion.identity;
-            _body.localRotation = Quaternion.Slerp(_body.localRotation, tilt, 12f * Time.deltaTime);
-        }
-
-        Renderer body = _player.BodyRenderer;
-        if (body != null)
-        {
-            Color color = _flashTimer > 0f ? NCStyle.Danger : (IsDown ? _player.SlotColor * 0.45f : _player.SlotColor);
-            if (color != _shownColor)
-            {
-                _shownColor = color;
-                body.material.color = color;
-            }
-        }
-
         if (_shield != null && _shield.activeSelf != IsProtected)
         {
             _shield.SetActive(IsProtected);

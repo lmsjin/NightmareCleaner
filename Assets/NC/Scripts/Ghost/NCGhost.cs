@@ -31,7 +31,21 @@ public class NCGhost : NetworkBehaviour
 
     private const float ReturnTimeout = 8f;
 
-    [SerializeField] private Renderer bodyRenderer;
+    // 연출 상수: 이동 애니메이션 전환(m/s, 켜짐·꺼짐 사이를 두어 깜빡이지 않게), 속도 평활, 위아래 흔들림
+    private const float MoveAnimOn = 0.4f;
+    private const float MoveAnimOff = 0.15f;
+    private const float SpeedSmoothing = 12f;
+    private const float BobAmplitude = 0.08f;
+    private const float BobFrequency = 3f;
+    private static readonly int MovingParam = Animator.StringToHash("Moving");
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+    [Tooltip("모델들을 담는 몸통 기준점. 크기(bodyScale)·흔들림·맥동은 여기에 준다")]
+    [SerializeField] private Transform body;
+    [Tooltip("종류별 외형(FBX). 생성될 때 Type에 맞는 하나만 켠다. 각 모델은 키 1(bodyScale 1 기준), 발이 몸통 기준점에 오도록 프리팹에서 맞춘다")]
+    [SerializeField] private GameObject basicModel;
+    [SerializeField] private GameObject fastModel;
+    [SerializeField] private GameObject tankModel;
 
     [Networked] public NCGhostType Type { get; set; }
     [Networked] public NCGhostState State { get; set; }
@@ -52,10 +66,16 @@ public class NCGhost : NetworkBehaviour
     public NCGhostCamp Camp => _camp;
 
     // 연출
-    private Color _shownColor = new Color(-1f, -1f, -1f, -1f);
+    private Color _shownTint = new Color(-1f, -1f, -1f, -1f);
     private float _seenHp;
     private float _flashTimer;
     private Vector3 _bodyScale = Vector3.one;
+    private Animator _animator;
+    private Renderer[] _renderers = new Renderer[0];
+    private MaterialPropertyBlock _block;
+    private Vector3 _lastPosition;
+    private float _smoothedSpeed;
+    private bool _moving;
 
     public float HpRatio => Mathf.Clamp01(Hp / Stats.hp);
 
@@ -103,11 +123,7 @@ public class NCGhost : NetworkBehaviour
     {
         All.Add(this);
 
-        if (bodyRenderer != null)
-        {
-            _bodyScale = bodyRenderer.transform.localScale * Stats.bodyScale;
-            bodyRenderer.transform.localScale = _bodyScale;
-        }
+        SetupModel();
 
         if (Object.HasStateAuthority)
         {
@@ -123,6 +139,34 @@ public class NCGhost : NetworkBehaviour
     {
         All.Remove(this);
         NCFx.GhostPop(transform.position + Vector3.up * 0.9f, hasState ? BodyColor() : NCStyle.GhostBasic);
+    }
+
+    /// <summary>Type에 맞는 모델 하나만 켜고 크기·애니메이터·렌더러를 준비한다(모든 PC).</summary>
+    private void SetupModel()
+    {
+        GameObject model = Type == NCGhostType.Fast ? fastModel : Type == NCGhostType.Tank ? tankModel : basicModel;
+        foreach (GameObject candidate in new[] { basicModel, fastModel, tankModel })
+        {
+            if (candidate != null)
+            {
+                candidate.SetActive(candidate == model);
+            }
+        }
+
+        if (body != null)
+        {
+            _bodyScale = Vector3.one * Stats.bodyScale;
+            body.localScale = _bodyScale;
+        }
+
+        if (model != null)
+        {
+            _animator = model.GetComponent<Animator>();
+            _renderers = model.GetComponentsInChildren<Renderer>(true);
+        }
+
+        _block = new MaterialPropertyBlock();
+        _lastPosition = transform.position;
     }
 
     private void SetupAgent()
@@ -459,39 +503,82 @@ public class NCGhost : NetworkBehaviour
         _seenHp = Hp;
         _flashTimer -= Time.deltaTime;
 
-        Color color = BodyColor();
+        // 모델 텍스처를 살리기 위해 색은 곱하기(틴트)로만 섞는다. 평소에는 흰색 = 원래 색.
+        Color tint = Color.white;
         float pulse = 1f;
 
         if (State == NCGhostState.Attack)
         {
             float t = Mathf.PingPong(Time.time * 8f, 1f);
-            color = Color.Lerp(NCStyle.GhostTelegraph, Color.white, t * 0.25f);
+            tint = Color.Lerp(NCStyle.GhostTelegraph, Color.white, t * 0.4f); // 공격 경고
             pulse = 1f + 0.12f * t;
         }
         else if (State == NCGhostState.Return)
         {
-            color = Color.Lerp(color, NCStyle.Success, 0.35f); // 복귀 중(회복)
+            tint = Color.Lerp(Color.white, NCStyle.Success, 0.35f); // 복귀 중(회복)
         }
 
         if (_flashTimer > 0f)
         {
-            color = Color.white;
+            tint = new Color(2f, 2f, 2f, 1f); // 피격 번쩍임(밝게)
         }
 
-        if (bodyRenderer == null)
+        ApplyTint(tint);
+        UpdateAnimation();
+
+        if (body == null)
         {
             return;
         }
 
-        if (color != _shownColor)
+        // 발 높이는 예전 구체 유령의 아래쪽과 같다(체력바 높이 TopHeight와 맞춤).
+        float scale = Stats.bodyScale;
+        float foot = 0.9f * Mathf.Max(1f, scale) - 0.5f * scale;
+        body.localPosition = new Vector3(0f, foot + Mathf.Sin(Time.time * BobFrequency + GetInstanceID()) * BobAmplitude, 0f);
+        body.localScale = _bodyScale * pulse;
+    }
+
+    private void ApplyTint(Color tint)
+    {
+        if (tint == _shownTint || _block == null)
         {
-            _shownColor = color;
-            bodyRenderer.material.color = color;
+            return;
         }
 
-        Transform body = bodyRenderer.transform;
-        float height = 0.9f * Mathf.Max(1f, Stats.bodyScale);
-        body.localPosition = new Vector3(0f, height + Mathf.Sin(Time.time * 3f + GetInstanceID()) * 0.08f, 0f);
-        body.localScale = _bodyScale * pulse;
+        _shownTint = tint;
+        foreach (Renderer renderer in _renderers)
+        {
+            if (renderer == null)
+            {
+                continue;
+            }
+
+            renderer.GetPropertyBlock(_block);
+            _block.SetColor(BaseColorId, tint);
+            renderer.SetPropertyBlock(_block);
+        }
+    }
+
+    /// <summary>
+    /// 이동 애니메이션: 위치는 Host가 정하고 NetworkTransform이 복제하므로, 각 PC에서 위치 변화로 속도를 재서
+    /// Animator의 Moving을 켜고 끈다. 공격 준비 중에는 서 있는 동작.
+    /// </summary>
+    private void UpdateAnimation()
+    {
+        Vector3 position = transform.position;
+        float dt = Time.deltaTime;
+        if (dt > 0f)
+        {
+            float speed = NCMath.FlatDistance(position, _lastPosition) / dt;
+            _smoothedSpeed = Mathf.Lerp(_smoothedSpeed, speed, 1f - Mathf.Exp(-SpeedSmoothing * dt));
+        }
+
+        _lastPosition = position;
+        _moving = State != NCGhostState.Attack && (_moving ? _smoothedSpeed > MoveAnimOff : _smoothedSpeed > MoveAnimOn);
+
+        if (_animator != null && _animator.runtimeAnimatorController != null)
+        {
+            _animator.SetBool(MovingParam, _moving);
+        }
     }
 }
