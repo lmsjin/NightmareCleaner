@@ -1,10 +1,10 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using UnityEditor;
 
 public static class FitBoxCollider
 {
-    // Box Collider ÄÄÆ÷³ÍÆ® ¿ìÅ¬¸¯ ¸Ş´º¿¡ Ç×¸ñ Ãß°¡
-    [MenuItem("CONTEXT/BoxCollider/ÀÚ½Ä ¸ğµ¨¿¡ ¸ÂÃß±â")]
+    // Box Collider ì»´í¬ë„ŒíŠ¸ ìš°í´ë¦­ ë©”ë‰´ì— í•­ëª© ì¶”ê°€
+    [MenuItem("CONTEXT/BoxCollider/ìì‹ ëª¨ë¸ì— ë§ì¶”ê¸°")]
     static void Fit(MenuCommand command)
     {
         BoxCollider box = (BoxCollider)command.context;
@@ -19,7 +19,7 @@ public static class FitBoxCollider
             if (mf.sharedMesh == null) continue;
             Bounds mb = mf.sharedMesh.bounds;
 
-            // ¸Ş½¬¸¦ °¨½Î´Â »óÀÚÀÇ ²ÀÁşÁ¡ 8°³¸¦ ºÎ¸ğ ±âÁØ ÁÂÇ¥·Î ¹Ù²ã¼­ ÇÕÄ¡±â
+            // ë©”ì‰¬ë¥¼ ê°ì‹¸ëŠ” ìƒìì˜ ê¼­ì§“ì  8ê°œë¥¼ ë¶€ëª¨ ê¸°ì¤€ ì¢Œí‘œë¡œ ë°”ê¿”ì„œ í•©ì¹˜ê¸°
             for (int i = 0; i < 8; i++)
             {
                 Vector3 sign = new Vector3((i & 1) == 0 ? -1 : 1,
@@ -33,9 +33,9 @@ public static class FitBoxCollider
             }
         }
 
-        if (first) { Debug.LogWarning("ÀÚ½Ä¿¡ ¸Ş½¬°¡ ¾ø¾î¿ä."); return; }
+        if (first) { Debug.LogWarning("ìì‹ì— ë©”ì‰¬ê°€ ì—†ì–´ìš”."); return; }
 
-        Undo.RecordObject(box, "Fit Box Collider"); // Ctrl+Z·Î µÇµ¹¸®±â °¡´É
+        Undo.RecordObject(box, "Fit Box Collider"); // Ctrl+Zë¡œ ë˜ëŒë¦¬ê¸° ê°€ëŠ¥
         box.center = total.center;
         box.size = total.size;
     }

@@ -1,21 +1,21 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using UnityEditor;
 
 public static class DropToFloor
 {
-    [MenuItem("Tools/¼±ÅÃÇÑ ¿ÀºêÁ§Æ® ¹Ù´Ú¿¡ ³»¸®±â _END")] // End Å° ´ÜÃàÅ°
+    [MenuItem("Tools/ì„ íƒí•œ ì˜¤ë¸Œì íŠ¸ ë°”ë‹¥ì— ë‚´ë¦¬ê¸° _END")] // End í‚¤ ë‹¨ì¶•í‚¤
     static void Drop()
     {
         foreach (Transform t in Selection.transforms)
         {
-            // ÀÚ±â ÀÚ½ÅÀÇ Äİ¶óÀÌ´õ¿¡ ¸ÂÁö ¾Êµµ·Ï Àá½Ã ²ô±â
+            // ìê¸° ìì‹ ì˜ ì½œë¼ì´ë”ì— ë§ì§€ ì•Šë„ë¡ ì ì‹œ ë„ê¸°
             Collider[] own = t.GetComponentsInChildren<Collider>();
             foreach (var c in own) c.enabled = false;
 
-            // ÇÇ¹şº¸´Ù Á¶±İ À§¿¡¼­ ¾Æ·¡·Î ·¹ÀÌ ½î±â
+            // í”¼ë²—ë³´ë‹¤ ì¡°ê¸ˆ ìœ„ì—ì„œ ì•„ë˜ë¡œ ë ˆì´ ì˜ê¸°
             if (Physics.Raycast(t.position + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 100f))
             {
-                Undo.RecordObject(t, "Drop To Floor"); // Ctrl+Z °¡´É
+                Undo.RecordObject(t, "Drop To Floor"); // Ctrl+Z ê°€ëŠ¥
                 t.position = hit.point;
             }
 

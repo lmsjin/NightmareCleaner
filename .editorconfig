@@ -1,0 +1,15 @@
+# 한글 주석·문자열이 깨지지 않도록 코드·문서는 UTF-8로 저장한다(CP949 금지).
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+
+[*.cs]
+charset = utf-8-bom
+indent_style = space
+indent_size = 4
+
+[*.{shader,hlsl,cginc}]
+indent_style = space
+indent_size = 4

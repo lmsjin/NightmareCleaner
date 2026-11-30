@@ -1,15 +1,15 @@
-using TMPro;
+ï»¿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Net ÇÁ¸®ÆÕ(Á¢¼Ó È­¸é)¿¡ ºÙÀÎ´Ù.
-// È­¸é ¿ä¼ÒÀÇ "ÂüÁ¶"¸¸ µé°í ÀÖ°í, °ÔÀÓ ·ÎÁ÷Àº ¾ø´Ù.
+// Net í”„ë¦¬íŒ¹(ì ‘ì† í™”ë©´)ì— ë¶™ì¸ë‹¤.
+// í™”ë©´ ìš”ì†Œì˜ "ì°¸ì¡°"ë§Œ ë“¤ê³  ìžˆê³ , ê²Œìž„ ë¡œì§ì€ ì—†ë‹¤.
 public class NCNetView : MonoBehaviour
 {
-    [SerializeField] private Button _createButton;      // NET-01 ¹æ ¸¸µé±â
-    [SerializeField] private Button _joinButton;        // NET-02 Âü°¡ÇÏ±â
-    [SerializeField] private TMP_InputField _codeInput; // NET-02 ÃÊ´ë ÄÚµå ÀÔ·Â
-    [SerializeField] private Button _backButton;        // NET-04 µÚ·Î
+    [SerializeField] private Button _createButton;      // NET-01 ë°© ë§Œë“¤ê¸°
+    [SerializeField] private Button _joinButton;        // NET-02 ì°¸ê°€í•˜ê¸°
+    [SerializeField] private TMP_InputField _codeInput; // NET-02 ì´ˆëŒ€ ì½”ë“œ ìž…ë ¥
+    [SerializeField] private Button _backButton;        // NET-04 ë’¤ë¡œ
 
     public Button CreateButton => _createButton;
     public Button JoinButton => _joinButton;

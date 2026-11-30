@@ -22,6 +22,8 @@ public class NCGhostCamp : NetworkBehaviour
     [SerializeField] private NCGhostType fixedType = NCGhostType.Basic;
     [Tooltip("좌우 짝 캠프. 지정하면 둘이 빠른·탱커를 서로 다르게 나눈다(짝이 살아 있으면 반대 종류, 둘 다 비면 무작위)")]
     [SerializeField] private NCGhostCamp pairWith;
+    [Tooltip("화면에 보이는 방 이름(예: 북서). 비우면 오브젝트 이름 \"Camp_북서\"에서 만든다")]
+    [SerializeField] private string label;
 
     [Networked] public NCGhostType Type { get; set; }
     [Networked] public int AliveCount { get; set; }
@@ -34,8 +36,8 @@ public class NCGhostCamp : NetworkBehaviour
     public bool IsActive => AliveCount > 0;
     public Bounds AreaBounds => area != null ? area.bounds : new Bounds(transform.position, Vector3.one * 4f);
 
-    /// <summary>화면용 방 이름. 오브젝트 이름 "Camp_북서" → "북서".</summary>
-    public string Label => name.StartsWith("Camp_") ? name.Substring(5) : name;
+    /// <summary>화면용 방 이름. Inspector의 label, 비어 있으면 오브젝트 이름 "Camp_북서" → "북서".</summary>
+    public string Label => string.IsNullOrEmpty(label) == false ? label : name.StartsWith("Camp_") ? name.Substring(5) : name;
 
     /// <summary>유령 이벤트: 체력 1을 깎을 때 받는 지배율(%p). 무리 전체를 다 깎으면 eventBonus.</summary>
     public float PointsPerHp

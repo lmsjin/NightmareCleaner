@@ -1,31 +1,31 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using UnityEditor;
 
 public class ReplaceWithPrefab : EditorWindow
 {
-    GameObject newPrefab;      // ¹Ù²ã ³ÖÀ» »õ °¡±¸ ÇÁ¸®ÆÕ
-    bool keepScale = false;    // Ã¼Å©ÇÏ¸é ±âÁ¸ ¿ÀºêÁ§Æ® Å©±â¸¦ º¹»ç
+    GameObject newPrefab;      // ë°”ê¿” ë„£ì„ ìƒˆ ê°€êµ¬ í”„ë¦¬íŒ¹
+    bool keepScale = false;    // ì²´í¬í•˜ë©´ ê¸°ì¡´ ì˜¤ë¸Œì íŠ¸ í¬ê¸°ë¥¼ ë³µì‚¬
 
-    [MenuItem("Tools/¼±ÅÃÇÑ ¿ÀºêÁ§Æ® ÇÁ¸®ÆÕÀ¸·Î ±³Ã¼")]
-    static void Open() => GetWindow<ReplaceWithPrefab>("ÇÁ¸®ÆÕ ±³Ã¼");
+    [MenuItem("Tools/ì„ íƒí•œ ì˜¤ë¸Œì íŠ¸ í”„ë¦¬íŒ¹ìœ¼ë¡œ êµì²´")]
+    static void Open() => GetWindow<ReplaceWithPrefab>("í”„ë¦¬íŒ¹ êµì²´");
 
     void OnGUI()
     {
-        newPrefab = (GameObject)EditorGUILayout.ObjectField("»õ ÇÁ¸®ÆÕ", newPrefab, typeof(GameObject), false);
-        keepScale = EditorGUILayout.Toggle("±âÁ¸ Å©±â À¯Áö", keepScale);
+        newPrefab = (GameObject)EditorGUILayout.ObjectField("ìƒˆ í”„ë¦¬íŒ¹", newPrefab, typeof(GameObject), false);
+        keepScale = EditorGUILayout.Toggle("ê¸°ì¡´ í¬ê¸° ìœ ì§€", keepScale);
 
-        if (GUILayout.Button("¼±ÅÃÇÑ ¿ÀºêÁ§Æ® ±³Ã¼") && newPrefab != null)
+        if (GUILayout.Button("ì„ íƒí•œ ì˜¤ë¸Œì íŠ¸ êµì²´") && newPrefab != null)
         {
-            // ÇÁ¸®ÆÕ ÆíÁı ¸ğµå¿¡¼­´Â ½ÇÇàÇÏÁö ¾Ê±â
+            // í”„ë¦¬íŒ¹ í¸ì§‘ ëª¨ë“œì—ì„œëŠ” ì‹¤í–‰í•˜ì§€ ì•Šê¸°
             if (UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage() != null)
             {
-                EditorUtility.DisplayDialog("ÇÁ¸®ÆÕ ±³Ã¼", "ÇÁ¸®ÆÕ ÆíÁı ¸ğµå¿¡¼­ ³ª¿Â µÚ ¾À¿¡¼­ ½ÇÇàÇÏ¼¼¿ä.", "È®ÀÎ");
+                EditorUtility.DisplayDialog("í”„ë¦¬íŒ¹ êµì²´", "í”„ë¦¬íŒ¹ í¸ì§‘ ëª¨ë“œì—ì„œ ë‚˜ì˜¨ ë’¤ ì”¬ì—ì„œ ì‹¤í–‰í•˜ì„¸ìš”.", "í™•ì¸");
                 return;
             }
 
             foreach (GameObject old in Selection.gameObjects)
             {
-                // Project Ã¢ÀÇ ÆÄÀÏ(¿¡¼Â)Àº °Ç³Ê¶Ù±â ? ½Ç¼ö·Î ¿øº» ÆÄÀÏÀ» Áö¿ì´Â °É ¸·¾Æ¿ä
+                // Project ì°½ì˜ íŒŒì¼(ì—ì…‹)ì€ ê±´ë„ˆë›°ê¸° ? ì‹¤ìˆ˜ë¡œ ì›ë³¸ íŒŒì¼ì„ ì§€ìš°ëŠ” ê±¸ ë§‰ì•„ìš”
                 if (EditorUtility.IsPersistent(old)) continue;
 
                 GameObject obj = (GameObject)PrefabUtility.InstantiatePrefab(newPrefab, old.transform.parent);

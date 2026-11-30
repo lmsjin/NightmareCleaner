@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// 원형 투시(내 화면만, 네트워크와 무관): 화면에서 대상 둘레 원 안에 있고 대상보다 카메라 쪽에 있는
 /// 벽·키 큰 가구를 디더로 비쳐 보이게 한다. 벽 모양·방향(대각선 포함)과 상관없이 일정하다.
-///  - 처음 한 번: Map/Room_v06의 벽(바닥 _Plan 제외)과 Map/Furniture_Room_v06의 키 큰 가구 재질을
+///  - 처음 한 번: NCMapRefs에 연결된 벽(바닥 제외)과 가구 중 키 큰 것의 재질을
 ///    같은 색·텍스처의 NC/SeeThrough 재질(Resources/Fx/NC_SeeThrough 복제)로 바꿔 끼운다(실행 중에만).
 ///  - 매 프레임: 대상 0 = 내 캐릭터(관전 중이면 따라가는 캐릭터), 대상 1 = 화면 안에 있고 바닥 기준으로
 ///    벽에 가리지 않은 상대(벽 너머 상대는 원래 숨기므로 열지 않음). 위치를 셰이더 전역 값으로 넘긴다.
@@ -91,11 +91,15 @@ public static class NCWallFade
     /// <summary>벽·키 큰 가구 재질을 원형 투시 재질로 바꾼다. 맵이 아직 없으면 false(다음 프레임에 다시).</summary>
     private static bool ApplyMaterials()
     {
-        GameObject map = GameObject.Find("Map");
-        Transform room = map != null ? map.transform.Find("Room_v06") : null;
-        if (room == null)
+        NCMapRefs refs = NCMapRefs.Instance;
+        if (refs == null)
         {
-            return false;
+            return false; // 씬의 맵이 아직 깨어나지 않음
+        }
+
+        if (refs.walls == null)
+        {
+            return true; // NCMapRefs가 오류를 이미 알림
         }
 
         Material template = Resources.Load<Material>("Fx/NC_SeeThrough");
@@ -106,19 +110,19 @@ public static class NCWallFade
         }
 
         int count = 0;
-        foreach (Renderer renderer in room.GetComponentsInChildren<Renderer>())
+        string floor = refs.floorNameMarker;
+        foreach (Renderer renderer in refs.walls.GetComponentsInChildren<Renderer>())
         {
-            if (renderer.name.Contains("_Plan") == false) // 바닥 제외
+            if (string.IsNullOrEmpty(floor) || renderer.name.Contains(floor) == false) // 바닥 제외
             {
                 Convert(renderer, template);
                 count++;
             }
         }
 
-        Transform furniture = map.transform.Find("Furniture_Room_v06");
-        if (furniture != null)
+        if (refs.furniture != null)
         {
-            foreach (Renderer renderer in furniture.GetComponentsInChildren<Renderer>())
+            foreach (Renderer renderer in refs.furniture.GetComponentsInChildren<Renderer>())
             {
                 if (renderer.bounds.size.y >= TallFurniture)
                 {

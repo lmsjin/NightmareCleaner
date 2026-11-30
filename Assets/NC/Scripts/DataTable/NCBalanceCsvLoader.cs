@@ -43,7 +43,7 @@ public static class NCBalanceCsvLoader
         FieldInfo field = obj.GetType().GetField(parts[index], Flags);
         if (field == null)
         {
-            Debug.LogWarning($"NCBalance에 '{string.Join(".", parts)}' 변수가 없습니다.");
+            Debug.LogError($"[Data_Table] NCBalance에 '{string.Join(".", parts)}' 변수가 없습니다. CSV의 'Unity 필드명'을 확인하세요(이 행은 적용되지 않음).");
             return false;
         }
 
@@ -51,7 +51,7 @@ public static class NCBalanceCsvLoader
         {
             if (TryConvert(value, field.FieldType, out object converted) == false)
             {
-                Debug.LogWarning($"'{string.Join(".", parts)}' 값 '{value}'를 {field.FieldType.Name}(으)로 바꿀 수 없습니다.");
+                Debug.LogError($"[Data_Table] '{string.Join(".", parts)}' 값 '{value}'를 {field.FieldType.Name}(으)로 바꿀 수 없습니다.");
                 return false;
             }
 
