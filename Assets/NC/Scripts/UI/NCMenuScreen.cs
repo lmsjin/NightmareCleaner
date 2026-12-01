@@ -4,82 +4,111 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 게임 메뉴(UI 기획서 15장). Esc로 열고 닫는다.
+/// 인게임 설정창(Esc). 아트 프리팹 UI_Option, 나가기 확인은 UI_Popup(Resources/UI/Scenes).
 ///  - 멀티 게임이라 시간을 멈추지 않는다(Time.timeScale 변경 없음). 메뉴를 연 사람의 게임 입력만 막는다.
-///  - [계속하기] / [나가기] → 확인 팝업(기본 선택은 취소).
-/// 설정(음량)은 이번 범위 밖.
+///  - [돌아가기] 닫기 / [나가기] → 팝업 [확인] 경기 나가기, [취소] 팝업만 닫기
+///  - 배경음악·효과음 슬라이더 → NCAudioSettings(내 PC에 저장)
+/// 열릴 때마다 프리팹의 Animator가 열림 애니메이션을 처음부터 재생한다(DisableAnimatorOnEnd).
 /// </summary>
 public class NCMenuScreen
 {
-    private readonly GameObject _root;
-    private readonly NCConfirmPopup _confirm;
+    private const string OptionPath = "UI/Scenes/UI_Option";
+    private const string PopupPath = "UI/Scenes/UI_Popup";
 
-    public bool IsOpen => _root.activeSelf;
+    private readonly GameObject _option;
+    private readonly GameObject _popup;
 
-    public NCMenuScreen(RectTransform canvas, NCConfirmPopup confirm)
+    public bool IsOpen => _option != null && _option.activeSelf;
+    public bool IsPopupOpen => _popup != null && _popup.activeSelf;
+
+    public NCMenuScreen(RectTransform canvas)
     {
-        _confirm = confirm;
+        NCOptionView option = NCUiKit.InstantiateView<NCOptionView>(OptionPath, canvas);
+        if (option != null)
+        {
+            _option = option.gameObject;
+            option.ContinueButton.onClick.AddListener(Close);
+            option.ExitButton.onClick.AddListener(OpenPopup);
+            BindVolume(option.BgmSlider, NCAudioSettings.Bgm, v => NCAudioSettings.Bgm = v);
+            BindVolume(option.EffectSlider, NCAudioSettings.Effect, v => NCAudioSettings.Effect = v);
+        }
 
-        RectTransform root = NCUiKit.NewRect("MenuScreen", canvas);
-        NCUiKit.Stretch(root);
-        _root = root.gameObject;
+        NCPopupView popup = NCUiKit.InstantiateView<NCPopupView>(PopupPath, canvas);
+        if (popup != null)
+        {
+            _popup = popup.gameObject;
+            popup.OkButton.onClick.AddListener(Leave);
+            popup.CancelButton.onClick.AddListener(ClosePopup);
+        }
+    }
 
-        Image dim = NCUiKit.NewImage("Dim", root, null, NCStyle.Dim);
-        NCUiKit.Stretch(dim.rectTransform);
-        dim.raycastTarget = true;
+    private static void BindVolume(Slider slider, float value, Action<float> set)
+    {
+        if (slider == null)
+        {
+            return;
+        }
 
-        RectTransform panel = NCUiKit.NewPanel("Panel", root, deep: true);
-        NCUiKit.Place(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(480f, 420f));
-        panel.Find("Frame").GetComponent<Image>().color = NCStyle.Brass;
-
-        TextMeshProUGUI title = NCUiKit.NewText("Title", panel, "게임 메뉴", 44f, NCStyle.Text, style: FontStyles.Bold);
-        NCUiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(400f, 56f));
-
-        TextMeshProUGUI warning = NCUiKit.NewText("Warning", panel, "●  온라인 게임은 계속 진행됩니다", 20f, NCStyle.P2);
-        NCUiKit.Place(warning.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -94f), new Vector2(400f, 30f));
-
-        Image line = NCUiKit.NewImage("Line", panel, null, NCStyle.BrassDim);
-        NCUiKit.Place(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(400f, 1f));
-
-        Button resume = NCUiKit.NewButton("Resume", panel, "계속하기", true, Close);
-        NCUiKit.Place((RectTransform)resume.transform, new Vector2(0.5f, 1f), new Vector2(0f, -168f), new Vector2(340f, 64f));
-
-        Button leave = NCUiKit.NewButton("Leave", panel, "나가기", false, AskLeave);
-        NCUiKit.Place((RectTransform)leave.transform, new Vector2(0.5f, 1f), new Vector2(0f, -248f), new Vector2(340f, 64f));
-
-        RectTransform hint = NCUiKit.NewRect("Hint", panel);
-        NCUiKit.Place(hint, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(200f, 34f));
-        RectTransform key = NCUiKit.NewKeyCap("Esc", hint, "Esc", 30f);
-        NCUiKit.Place(key, new Vector2(0f, 0.5f), Vector2.zero, key.sizeDelta);
-        TextMeshProUGUI hintText = NCUiKit.NewText("Text", hint, "메뉴 닫기", 20f, NCStyle.TextDim, TextAlignmentOptions.Left);
-        NCUiKit.Place(hintText.rectTransform, new Vector2(0f, 0.5f), new Vector2(key.sizeDelta.x + 10f, 0f), new Vector2(140f, 30f));
-
-        _root.SetActive(false);
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.SetValueWithoutNotify(value);
+        slider.onValueChanged.AddListener(v =>
+        {
+            set(v);
+            NCAudioSettings.Save();
+        });
     }
 
     public void Open()
     {
-        _root.SetActive(true);
+        if (_option == null)
+        {
+            return;
+        }
+
+        _option.SetActive(true);
+        _option.transform.SetAsLastSibling();
     }
 
+    /// <summary>설정창과 팝업을 모두 닫는다.</summary>
     public void Close()
     {
-        _root.SetActive(false);
+        ClosePopup();
+        if (_option != null)
+        {
+            _option.SetActive(false);
+        }
     }
 
-    private void AskLeave()
+    public void OpenPopup()
     {
-        _confirm.Show("나가면 현재 경기를 포기합니다.\n나가시겠습니까?", "나가기", () =>
+        if (_popup == null)
         {
-            Close();
-            NCLauncher.Instance?.Leave();
-        });
+            return;
+        }
+
+        _popup.SetActive(true);
+        _popup.transform.SetAsLastSibling(); // 설정창 위
+    }
+
+    public void ClosePopup()
+    {
+        if (_popup != null)
+        {
+            _popup.SetActive(false);
+        }
+    }
+
+    private void Leave()
+    {
+        Close();
+        NCLauncher.Instance?.Leave();
     }
 }
 
 /// <summary>
-/// 공용 확인 팝업(UI 기획서 18장: 나가기 확인 · 기본 선택은 취소 · 아래 화면 클릭 차단).
-/// 대기실 나가기와 게임 메뉴 나가기가 함께 쓴다.
+/// 확인 팝업(UI 기획서 18장: 나가기 확인 · 기본 선택은 취소 · 아래 화면 클릭 차단). 코드로 만든 모양.
+/// 지금은 대기실 나가기가 쓴다(인게임 나가기는 NCMenuScreen의 UI_Popup).
 /// </summary>
 public class NCConfirmPopup
 {

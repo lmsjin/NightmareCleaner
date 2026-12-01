@@ -53,7 +53,7 @@ public class NCUi : MonoBehaviour
         AudioClip asset = Resources.Load<AudioClip>("Audio/" + clip);
         if (asset != null)
         {
-            _instance._audio.PlayOneShot(asset, 0.6f);
+            _instance._audio.PlayOneShot(asset, 0.6f * NCAudioSettings.Bgm); // 설정창 배경음악 음량
         }
     }
 
@@ -99,7 +99,7 @@ public class NCUi : MonoBehaviour
         _confirm = new NCConfirmPopup(_root);
         _lobby = new NCLobbyScreen(_root, _confirm);
         _result = new NCResultScreen(_root);
-        _menu = new NCMenuScreen(_root, _confirm);
+        _menu = new NCMenuScreen(_root);
         _connect = new NCConnectScreen(_root);
         ((RectTransform)_root.Find("ConfirmPopup")).SetAsLastSibling();
     }
@@ -154,7 +154,7 @@ public class NCUi : MonoBehaviour
             _hud.Tick(session, launcher);
         }
 
-        InputBlocked = _menu.IsOpen || _confirm.IsOpen;
+        InputBlocked = _menu.IsOpen || _menu.IsPopupOpen || _confirm.IsOpen;
     }
 
     private void LateUpdate()
@@ -162,7 +162,7 @@ public class NCUi : MonoBehaviour
         _hud.LateTick();
     }
 
-    /// <summary>Esc는 위에 열린 것부터 하나씩 닫는다: 확인 팝업 → 메뉴. 게임 중이면 메뉴를 연다.</summary>
+    /// <summary>Esc는 위에 열린 것부터 하나씩 닫는다: 확인 팝업(대기실) → 나가기 팝업 → 설정창. 게임 중이면 설정창을 연다.</summary>
     private void HandleEscape(bool inGame)
     {
         Keyboard keyboard = Keyboard.current;
@@ -174,6 +174,10 @@ public class NCUi : MonoBehaviour
         if (_confirm.IsOpen)
         {
             _confirm.Hide();
+        }
+        else if (_menu.IsPopupOpen)
+        {
+            _menu.ClosePopup();
         }
         else if (_menu.IsOpen)
         {

@@ -30,6 +30,11 @@ public class ButtonHoverScale : MonoBehaviour,
         );
     }
 
+    public void RefreshOriginalScale()
+    {
+        originalScale = transform.localScale;
+    }
+
     public void OnPointerEnter(PointerEventData eventData)
         => hovered = true;
 
