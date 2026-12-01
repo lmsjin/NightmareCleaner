@@ -14,14 +14,14 @@ public enum NCGhostState
 {
     Idle,
     Chase,
-    Attack,
     Return,
 }
 
 /// <summary>
-/// 중립 유령 FSM: 대기 → 추적 → 공격(준비) → 복귀. 판단은 Host만(NCSession이 순서대로 호출).
-/// 맞으면 쏜 플레이어를 추적한다. 추적 중에는 활동 영역 밖 `ghostChaseMargin`까지 따라가고, 목표를 놓치면
-/// `ghostLostSeconds` 동안 그 자리에서 다시 찾은 뒤 복귀한다. 공격 판정 뒤에는 `recovery` 동안 멈춘다.
+/// 중립 유령 FSM: 대기 → 추적 → 복귀. 판단은 Host만(NCSession이 순서대로 호출).
+/// 공격은 몸이 닿으면 즉시 피해(유령 반경 + 플레이어 반경), 닿아 있는 동안 `contactInterval`마다 다시 피해. 멈추지 않고 계속 쫓는다.
+/// 맞거나 닿으면 그 플레이어를 추적한다. 추적 중에는 활동 영역 밖 `ghostChaseMargin`까지 따라가고, 목표를 놓치면
+/// `ghostLostSeconds` 동안 그 자리에서 다시 찾은 뒤 복귀한다.
 /// 복귀 중에는 공격하지 않지만 맞을 수 있고, 체력이 서서히 차며 도착하면 가득 찬다.
 /// 위치는 NetworkTransform이 복제한다.
 /// </summary>
@@ -50,8 +50,7 @@ public class NCGhost : NetworkBehaviour
     [Networked] public NCGhostType Type { get; set; }
     [Networked] public NCGhostState State { get; set; }
     [Networked] public float Hp { get; set; }
-    [Networked] private TickTimer TelegraphTimer { get; set; }
-    [Networked] private TickTimer RecoverTimer { get; set; } // 공격 판정 뒤 멈춰 있는 시간
+    [Networked] private TickTimer ContactTimer { get; set; } // 다음 접촉 피해까지(돌고 있는 동안은 닿아도 피해 없음)
     [Networked] private TickTimer ReturnTimer { get; set; }
     [Networked] private TickTimer LostTimer { get; set; } // 목표를 놓친 뒤 다시 찾는 시간
 
@@ -60,7 +59,6 @@ public class NCGhost : NetworkBehaviour
     private NCGhostCamp _camp;
     private Vector3 _home;
     private NCPlayer _target;
-    private float _lowestHp; // 지금까지 내려간 최저 체력. 이보다 더 깎일 때만 지배율을 준다(회복 뒤 다시 깎아 점수 뽑기 방지)
 
     /// <summary>이 유령이 속한 캠프(Host에서만 설정).</summary>
     public NCGhostCamp Camp => _camp;
@@ -128,7 +126,6 @@ public class NCGhost : NetworkBehaviour
         if (Object.HasStateAuthority)
         {
             Hp = Stats.hp;
-            _lowestHp = Hp;
             SetupAgent();
         }
 
@@ -207,26 +204,7 @@ public class NCGhost : NetworkBehaviour
             return;
         }
 
-        if (State == NCGhostState.Attack)
-        {
-            Stop();
-
-            if (TelegraphTimer.Expired(Runner))
-            {
-                State = NCGhostState.Chase;
-                ResolveAttack(balance);
-                RecoverTimer = TickTimer.CreateFromSeconds(Runner, Stats.recovery);
-            }
-
-            return;
-        }
-
-        // 공격 후 멈춤: 쫓지도 공격하지도 않는다.
-        if (RecoverTimer.IsRunning && RecoverTimer.Expired(Runner) == false)
-        {
-            Stop();
-            return;
-        }
+        TickContact(balance);
 
         if (IsTargetValid(_target) == false)
         {
@@ -254,34 +232,49 @@ public class NCGhost : NetworkBehaviour
 
         LostTimer = TickTimer.None;
 
+        // 멈추지 않고 몸이 겹칠 때까지 붙는다(닿으면 TickContact가 피해를 준다).
         State = NCGhostState.Chase;
-        Vector3 to = NCMath.Flat(_target.transform.position - transform.position);
-
-        if (to.magnitude > balance.ghostAttackRange)
-        {
-            MoveTo(_target.transform.position, balance.ghostAttackRange * 0.7f);
-            return;
-        }
-
-        Stop();
-        Face(to);
-
-        State = NCGhostState.Attack;
-        TelegraphTimer = TickTimer.CreateFromSeconds(Runner, Stats.telegraph);
+        MoveTo(_target.transform.position, ContactDistance(balance) * 0.5f);
     }
 
-    private void ResolveAttack(NCBalance balance)
+    /// <summary>몸이 닿았다고 보는 거리: 유령 반경 + 플레이어 반경.</summary>
+    private float ContactDistance(NCBalance balance) => Stats.radius + balance.playerRadius;
+
+    /// <summary>
+    /// 접촉 피해: 닿아 있는 생존자에게 즉시 피해를 주고 `contactInterval` 동안 다시 주지 않는다.
+    /// 대기 중에 닿으면 그 플레이어를 쫓기 시작한다. 부활 보호 중이면 NCHealth가 피해를 막는다.
+    /// </summary>
+    private void TickContact(NCBalance balance)
     {
-        if (_target == null || _target.Health.IsDown || NCBulletSystem.Instance == null)
+        if (NCBulletSystem.Instance == null || (ContactTimer.IsRunning && ContactTimer.Expired(Runner) == false))
         {
             return;
         }
 
-        Vector3 position = _target.transform.position;
-        if (NCMath.FlatDistance(position, transform.position) <= balance.ghostAttackRange
-            && NCBulletSystem.HasSight(transform.position, position))
+        float reach = ContactDistance(balance);
+        bool hit = false;
+
+        for (int slot = 0; slot < 2; slot++)
         {
-            NCBulletSystem.Instance.ServerQueueGhostAttack(_target.Health, Stats.damage, transform.position);
+            NCPlayer player = NCPlayer.FindBySlot(slot);
+            if (player == null || player.Object == null || player.Object.IsValid == false || player.Health.IsDown
+                || NCMath.FlatDistance(player.transform.position, transform.position) > reach)
+            {
+                continue;
+            }
+
+            NCBulletSystem.Instance.ServerQueueGhostAttack(player.Health, Stats.damage, transform.position);
+            hit = true;
+
+            if (IsTargetValid(_target) == false)
+            {
+                _target = player;
+            }
+        }
+
+        if (hit)
+        {
+            ContactTimer = TickTimer.CreateFromSeconds(Runner, Stats.contactInterval);
         }
     }
 
@@ -367,19 +360,6 @@ public class NCGhost : NetworkBehaviour
 
         float dealt = Mathf.Min(Hp, amount);
         Hp -= amount;
-
-        // 유령 이벤트 점수: 최저 체력보다 더 내려간 부분만(복귀 회복분은 다시 점수가 되지 않음)
-        float after = Mathf.Max(0f, Hp);
-        if (after < _lowestHp)
-        {
-            float scored = _lowestHp - after;
-            _lowestHp = after;
-
-            if (_camp != null)
-            {
-                _camp.ServerAward(attackerSlot, scored);
-            }
-        }
 
         if (Hp <= 0f)
         {
@@ -505,15 +485,8 @@ public class NCGhost : NetworkBehaviour
 
         // 모델 텍스처를 살리기 위해 색은 곱하기(틴트)로만 섞는다. 평소에는 흰색 = 원래 색.
         Color tint = Color.white;
-        float pulse = 1f;
 
-        if (State == NCGhostState.Attack)
-        {
-            float t = Mathf.PingPong(Time.time * 8f, 1f);
-            tint = Color.Lerp(NCStyle.GhostTelegraph, Color.white, t * 0.4f); // 공격 경고
-            pulse = 1f + 0.12f * t;
-        }
-        else if (State == NCGhostState.Return)
+        if (State == NCGhostState.Return)
         {
             tint = Color.Lerp(Color.white, NCStyle.Success, 0.35f); // 복귀 중(회복)
         }
@@ -535,7 +508,7 @@ public class NCGhost : NetworkBehaviour
         float scale = Stats.bodyScale;
         float foot = 0.9f * Mathf.Max(1f, scale) - 0.5f * scale;
         body.localPosition = new Vector3(0f, foot + Mathf.Sin(Time.time * BobFrequency + GetInstanceID()) * BobAmplitude, 0f);
-        body.localScale = _bodyScale * pulse;
+        body.localScale = _bodyScale;
     }
 
     private void ApplyTint(Color tint)
@@ -561,7 +534,7 @@ public class NCGhost : NetworkBehaviour
 
     /// <summary>
     /// 이동 애니메이션: 위치는 Host가 정하고 NetworkTransform이 복제하므로, 각 PC에서 위치 변화로 속도를 재서
-    /// Animator의 Moving을 켜고 끈다. 공격 준비 중에는 서 있는 동작.
+    /// Animator의 Moving을 켜고 끈다.
     /// </summary>
     private void UpdateAnimation()
     {
@@ -574,7 +547,7 @@ public class NCGhost : NetworkBehaviour
         }
 
         _lastPosition = position;
-        _moving = State != NCGhostState.Attack && (_moving ? _smoothedSpeed > MoveAnimOff : _smoothedSpeed > MoveAnimOn);
+        _moving = _moving ? _smoothedSpeed > MoveAnimOff : _smoothedSpeed > MoveAnimOn;
 
         if (_animator != null && _animator.runtimeAnimatorController != null)
         {

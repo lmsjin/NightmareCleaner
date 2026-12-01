@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>솔로 테스트 허수아비의 행동.</summary>
 public enum NCDummyMode
@@ -77,16 +78,15 @@ public class NCBalance : ScriptableObject
         public float hp;
         public float speed;
         public int damage;
-        [Tooltip("공격 준비(멈춰서 번쩍임). 끝날 때 범위 안이면 한 번 피해")]
-        public float telegraph;
-        [Tooltip("공격 판정 뒤 멈춰 있는 시간")]
-        public float recovery;
+        [Tooltip("몸이 닿아 있는 동안 다시 피해를 주는 간격(초). 처음 닿으면 바로 피해")]
+        [FormerlySerializedAs("recovery")]
+        public float contactInterval;
         [Tooltip("이 유령을 처치한 생존 플레이어가 회복하는 체력")]
         public int killHeal;
         [Tooltip("탄환 판정용 몸 반경")]
         public float radius;
         public float bodyScale;
-        [Tooltip("유령 이벤트: 이 무리 전체를 다 깎으면 받는 지배율(%p). 준 피해만큼 나눠서 바로 지급")]
+        [Tooltip("유령 이벤트: 무리 전체 지배율(%p). 마릿수로 똑같이 나눠 한 마리 처치(막타)마다 처치한 사람에게 지급")]
         public float eventBonus;
     }
 
@@ -99,11 +99,10 @@ public class NCBalance : ScriptableObject
     public float healthRewardSeconds = 15f;
 
     [Header("유령 (캠프마다 종류가 정해짐: 위 돌출부 기본, 좌우 방은 빠른·탱커를 무작위로 나눔)")]
-    public GhostStats basic = new GhostStats { count = 5, hp = 40, speed = 2.5f, damage = 8, telegraph = 0.5f, recovery = 1f, killHeal = 5, radius = 0.45f, bodyScale = 1f, eventBonus = 15f };
-    public GhostStats fast = new GhostStats { count = 3, hp = 60, speed = 4f, damage = 10, telegraph = 0.35f, recovery = 0.8f, killHeal = 8, radius = 0.4f, bodyScale = 0.8f, eventBonus = 18f };
-    public GhostStats tank = new GhostStats { count = 1, hp = 200, speed = 2f, damage = 20, telegraph = 0.8f, recovery = 1.4f, killHeal = 20, radius = 0.65f, bodyScale = 1.5f, eventBonus = 18f };
+    public GhostStats basic = new GhostStats { count = 5, hp = 40, speed = 2.5f, damage = 8, contactInterval = 1f, killHeal = 5, radius = 0.45f, bodyScale = 1f, eventBonus = 15f };
+    public GhostStats fast = new GhostStats { count = 3, hp = 60, speed = 4f, damage = 10, contactInterval = 0.8f, killHeal = 8, radius = 0.4f, bodyScale = 0.8f, eventBonus = 18f };
+    public GhostStats tank = new GhostStats { count = 1, hp = 200, speed = 2f, damage = 20, contactInterval = 1.4f, killHeal = 20, radius = 0.65f, bodyScale = 1.5f, eventBonus = 18f };
     public float ghostDetectRange = 6f;
-    public float ghostAttackRange = 1.2f;
     [Tooltip("추적 중인 유령이 활동 영역 밖으로 따라가는 거리. 목표도 이 범위 안에 있으면 계속 쫓는다(새로 알아채는 것은 영역 안에서만)")]
     public float ghostChaseMargin = 3f;
     [Tooltip("목표를 놓친 뒤 그 자리에서 다시 찾는 시간. 이 안에 목표가 돌아오면 추적을 이어 간다")]
@@ -113,7 +112,7 @@ public class NCBalance : ScriptableObject
     [Tooltip("캠프 전멸 후 재등장까지(유령 이벤트를 끈 경우만)")]
     public float campRespawnSeconds = 40f;
 
-    [Header("유령 이벤트 — 정해진 시간에 방 하나에 유령 무리가 나오고, 준 피해만큼 지배율을 받는다")]
+    [Header("유령 이벤트 — 정해진 시간에 방 하나에 유령 무리가 나오고, 처치(막타)한 마리마다 지배율을 받는다")]
     [Tooltip("켜면 평소엔 유령이 없고 이벤트 때만 나온다(아이템 보상 없음). 끄면 상시 캠프 + 막타 보상 방식")]
     public bool ghostEventMode = true;
     [Tooltip("경기 시작 후 첫 유령 등장까지(초). 예고는 그보다 ghostEventWarningSeconds 먼저")]

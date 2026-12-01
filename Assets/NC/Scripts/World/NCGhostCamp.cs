@@ -39,14 +39,13 @@ public class NCGhostCamp : NetworkBehaviour
     /// <summary>화면용 방 이름. Inspector의 label, 비어 있으면 오브젝트 이름 "Camp_북서" → "북서".</summary>
     public string Label => string.IsNullOrEmpty(label) == false ? label : name.StartsWith("Camp_") ? name.Substring(5) : name;
 
-    /// <summary>유령 이벤트: 체력 1을 깎을 때 받는 지배율(%p). 무리 전체를 다 깎으면 eventBonus.</summary>
-    public float PointsPerHp
+    /// <summary>유령 이벤트: 한 마리를 처치(막타)할 때 받는 지배율(%p). 무리 점수 eventBonus를 마릿수로 똑같이 나눈 값.</summary>
+    public float PointsPerKill
     {
         get
         {
             NCBalance.GhostStats stats = NCBalance.Get.GetGhost(Type);
-            float total = stats.count * stats.hp;
-            return total > 0f ? stats.eventBonus / total : 0f;
+            return stats.count > 0 ? stats.eventBonus / stats.count : 0f;
         }
     }
 
@@ -148,23 +147,24 @@ public class NCGhostCamp : NetworkBehaviour
     {
         AliveCount = Mathf.Max(0, AliveCount - 1);
         _lastHitSlot = attackerSlot;
+        AwardKill(attackerSlot);
     }
 
     /// <summary>
-    /// 유령 이벤트: 유령이 최저 체력보다 더 깎인 만큼(hpScored) 쏜 사람에게 지배율을 준다.
-    /// 쏜 사람이 중앙 점령지 안이면 주지 않는다(점령과 사냥을 동시에 못 하게). Host 전용.
+    /// 유령 이벤트: 처치(막타)한 사람에게 한 마리 몫(PointsPerKill)의 지배율을 준다.
+    /// 처치한 사람이 중앙 점령지 안이면 주지 않는다(점령과 사냥을 동시에 못 하게). Host 전용.
     /// </summary>
-    public void ServerAward(int attackerSlot, float hpScored)
+    private void AwardKill(int attackerSlot)
     {
         NCSession session = NCSession.Instance;
         NCPlayer attacker = NCPlayer.FindBySlot(attackerSlot);
-        if (NCBalance.Get.ghostEventMode == false || session == null || attacker == null || hpScored <= 0f
+        if (NCBalance.Get.ghostEventMode == false || session == null || attacker == null
             || session.IsInZone(attacker.transform.position))
         {
             return;
         }
 
-        session.ServerAddDominance(attackerSlot, hpScored * PointsPerHp);
+        session.ServerAddDominance(attackerSlot, PointsPerKill);
     }
 
     /// <summary>이 캠프의 남은 유령을 모두 없앤다(다음 이벤트가 시작될 때). Host 전용.</summary>
