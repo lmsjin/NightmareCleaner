@@ -32,6 +32,8 @@ public class NCLobbyPreview
     private readonly Camera _camera;
     private readonly RawImage _image;
 
+    private readonly Vector3 _pivotOffset; // Body 안에서 모델이 비켜 있는 수평 거리(무대 원점 = 카드 가운데로 되돌림)
+
     private int _state = -1;            // 0 참가 대기 · 1 준비 중 · 2 준비 완료
     private float _yaw;
     private float _hopAge = HopSeconds;
@@ -49,6 +51,11 @@ public class NCLobbyPreview
             : new GameObject("Body").transform;
         _model.SetParent(_stage.transform, false);
         _model.localPosition = Vector3.zero;
+
+        // 프리팹 Body 안의 모델(고정 자식 "Model")이 가운데에서 비켜 있어 카드에서 캐릭터가 한쪽으로 쏠린다.
+        // 그 수평 거리만큼 Body를 반대로 밀어 캐릭터를 무대 원점(발밑 녹색 원·카메라 기준)에 세운다.
+        Transform modelChild = _model.Find("Model");
+        _pivotOffset = modelChild != null ? new Vector3(modelChild.localPosition.x, 0f, modelChild.localPosition.z) : Vector3.zero;
 
         _renderers = _model.GetComponentsInChildren<Renderer>();
         _colors = new Color[_renderers.Length];
@@ -145,8 +152,10 @@ public class NCLobbyPreview
         _hopAge += dt;
         float hop = _hopAge < HopSeconds ? Mathf.Sin(Mathf.PI * _hopAge / HopSeconds) * HopHeight : 0f;
 
-        _model.localRotation = Quaternion.Euler(0f, _yaw, 0f);
-        _model.localPosition = new Vector3(0f, hop, 0f);
+        // 돌아도 캐릭터가 제자리에서 돌도록 돌린 오프셋만큼 되민다.
+        Quaternion rotation = Quaternion.Euler(0f, _yaw, 0f);
+        _model.localRotation = rotation;
+        _model.localPosition = Vector3.up * hop - rotation * _pivotOffset;
     }
 
     private void ApplyColors(bool silhouette)
