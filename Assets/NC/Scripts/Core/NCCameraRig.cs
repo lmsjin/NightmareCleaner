@@ -58,6 +58,9 @@ public class NCCameraRig : MonoBehaviour
     /// <summary>지금 상대를 관전 중인지(HUD 안내용).</summary>
     public static bool IsSpectating { get; private set; }
 
+    /// <summary>지금 카메라가 따라가는 캐릭터(관전 중이면 상대, 없으면 null). 화면 표시 거리 계산용.</summary>
+    public static Transform Followed => _instance != null ? _instance._followed : null;
+
     private void Follow()
     {
         if (_target == null)

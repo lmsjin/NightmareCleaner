@@ -75,9 +75,7 @@ public class NCHud
     private bool _wasPlaying;
 
     // 유령 이벤트 상태 줄(점령 상태 아래): 예고 중 남은 초 / 진행 중 남은 마릿수
-    private TextMeshProUGUI _eventText;
-    private string _shownEvent = "";
-    private int _seenEventKey = -1; // 예고 알림을 한 번만 띄우기 위한 (단계·캠프) 기억
+    private readonly NCGhostEventAlert _ghostAlert; // 유령 이벤트 배너·방향 표식
 
     public NCHud(RectTransform canvas)
     {
@@ -118,15 +116,14 @@ public class NCHud
         _view.TimeLabel.text = "남은 시간";
         _zoneText = NCUiKit.NewText("ZoneText", _timeText.transform.parent, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
         NCUiKit.Place(_zoneText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(320f, 36f));
-        // 시간 칸이 든 아트 패널은 축소돼 있어 그 아래에 두면 글자가 작아진다 → HUD 루트 기준(알림 상자 위)
-        _eventText = NCUiKit.NewText("GhostEventText", root, "", 26f, NCStyle.GhostTelegraph, style: FontStyles.Bold);
-        NCUiKit.Place(_eventText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -138f), new Vector2(760f, 34f));
+        // 유령 이벤트 배너는 시간 칸이 든 아트 패널(축소됨)이 아니라 HUD 루트 기준으로 둔다
+        _ghostAlert = new NCGhostEventAlert(root);
         _dominanceA = new DominanceBar(_view, 0);
         _dominanceB = new DominanceBar(_view, 1);
 
         // 알림
         RectTransform message = NCUiKit.NewPanel("Message", root, deep: true);
-        NCUiKit.Place(message, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(520f, 60f));
+        NCUiKit.Place(message, new Vector2(0.5f, 1f), new Vector2(0f, -236f), new Vector2(520f, 60f)); // 유령 배너(-138, 높이 82) 아래
         _messageAccent = message.Find("Frame").GetComponent<Image>();
         _messageText = NCUiKit.NewText("Text", message, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
         NCUiKit.Stretch(_messageText.rectTransform);
@@ -321,6 +318,7 @@ public class NCHud
         }
 
         _hitFeedback.LateTick();
+        _ghostAlert.LateTick();
 
         while (_ghostBars.Count < NCGhost.All.Count)
         {
@@ -499,46 +497,8 @@ public class NCHud
             _seenActive[camp] = active;
         }
 
-        TickGhostEvent(session, playing);
+        _ghostAlert.Tick(session, playing); // 예고·등장 배너(예고 팝업은 배너가 대신한다)
         _wasPlaying = playing;
-    }
-
-    /// <summary>유령 이벤트 상태 줄과 예고 알림.</summary>
-    private void TickGhostEvent(NCSession session, bool playing)
-    {
-        string line = "";
-        NCGhostCamp camp = playing && NCBalance.Get.ghostEventMode ? session.EventCampObject : null;
-
-        if (playing == false)
-        {
-            _seenEventKey = -1; // 다음 경기 첫 예고도 알리도록
-        }
-
-        if (camp != null && session.EventPhase == NCEventPhase.Warning)
-        {
-            int seconds = Mathf.CeilToInt(session.EventRemaining);
-            float bonus = NCBalance.Get.GetGhost(camp.Type).eventBonus;
-            line = $"{seconds}초 후 {camp.Label} 방에 {GhostLabel(camp.Type)} 무리 · 최대 +{bonus:0}%";
-
-            int key = 1000 + session.EventCamp;
-            if (key != _seenEventKey)
-            {
-                _seenEventKey = key;
-                ShowMessage($"유령 예고 · {camp.Label} 방 · {seconds}초 후", NCStyle.GhostTelegraph);
-                NCUi.PlaySound(NCSound.Tick);
-            }
-        }
-        else if (camp != null && session.EventPhase == NCEventPhase.Active && camp.IsActive)
-        {
-            line = $"{camp.Label} 방 {GhostLabel(camp.Type)} {camp.AliveCount}마리 · 피해만큼 지배율";
-            _seenEventKey = 2000 + session.EventCamp;
-        }
-
-        if (line != _shownEvent)
-        {
-            _shownEvent = line;
-            _eventText.text = line;
-        }
     }
 
     public static string RewardName(NCGhostType type)
