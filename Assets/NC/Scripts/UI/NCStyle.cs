@@ -24,6 +24,7 @@ public static class NCStyle
     public static readonly Color GhostTank = Hex("D98A6A");
     public static readonly Color ShotNormal = Hex("FFF1C2");
     public static readonly Color ShotOvercharge = Hex("2FE6C8");
+    public static readonly Color Crosshair = Hex("FF2D2D"); // 조준점·조준선
     public static readonly Color GhostTelegraph = Hex("FF5A6E");
 
     // 글자 크기(기준 해상도 1920×1080)

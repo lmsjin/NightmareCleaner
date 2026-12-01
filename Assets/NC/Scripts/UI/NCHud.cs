@@ -40,7 +40,6 @@ public class NCHud
     private const int CrosshairOutlineBorder = 14;
     private const float CrosshairDot = 6f;
     private const float CrosshairDotOutline = 10f;
-    private static readonly Color CrosshairRed = new Color(1f, 0.176f, 0.176f, 1f); // #FF2D2D
     private static readonly Color CrosshairShadow = new Color(0f, 0f, 0f, 0.8f);
     private readonly RectTransform _crosshair;
 
@@ -76,6 +75,7 @@ public class NCHud
 
     // 유령 이벤트 상태 줄(점령 상태 아래): 예고 중 남은 초 / 진행 중 남은 마릿수
     private readonly NCGhostEventAlert _ghostAlert; // 유령 이벤트 배너·방향 표식
+    private readonly NCAimLine _aimLine = new NCAimLine(); // 총구 → 조준점 조준선(내 화면만)
 
     public NCHud(RectTransform canvas)
     {
@@ -172,9 +172,9 @@ public class NCHud
         _crosshair = NCUiKit.NewRect("Crosshair", root);
         NCUiKit.Place(_crosshair, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * CrosshairOutline);
         AddCrosshairPart("Outline", NCUiKit.Ring(CrosshairOutlineBorder), CrosshairShadow, CrosshairOutline);
-        AddCrosshairPart("Ring", NCUiKit.Ring(CrosshairBorder), CrosshairRed, CrosshairSize);
+        AddCrosshairPart("Ring", NCUiKit.Ring(CrosshairBorder), NCStyle.Crosshair, CrosshairSize);
         AddCrosshairPart("DotOutline", NCUiKit.CircleSprite, CrosshairShadow, CrosshairDotOutline);
-        AddCrosshairPart("Dot", NCUiKit.CircleSprite, CrosshairRed, CrosshairDot);
+        AddCrosshairPart("Dot", NCUiKit.CircleSprite, NCStyle.Crosshair, CrosshairDot);
         _crosshair.gameObject.SetActive(false);
     }
 
@@ -185,8 +185,8 @@ public class NCHud
         NCUiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * size);
     }
 
-    /// <summary>마우스 커서 자리에 조준점을 옮기고, 보이는 동안 OS 커서를 숨긴다.</summary>
-    private void TickCrosshair()
+    /// <summary>마우스 커서 자리에 조준점을 옮기고, 보이는 동안 OS 커서를 숨긴다. 조준점이 보이는지 돌려준다(조준선도 같은 조건).</summary>
+    private bool TickCrosshair()
     {
         NCPlayer me = NCPlayer.Local;
         NCSession session = NCSession.Instance;
@@ -205,6 +205,8 @@ public class NCHud
             // 조준점은 가운데 앵커(0.5, 0.5)라 HUD 중심 기준 좌표를 그대로 쓴다.
             _crosshair.anchoredPosition = local;
         }
+
+        return show;
     }
 
     /// <summary>
@@ -249,6 +251,7 @@ public class NCHud
         if (visible == false)
         {
             Cursor.visible = true; // 조준점이 숨긴 OS 커서를 되돌린다(대기실·결과 화면)
+            _aimLine.Hide();
         }
     }
 
@@ -310,7 +313,7 @@ public class NCHud
             return;
         }
 
-        TickCrosshair();
+        _aimLine.LateTick(TickCrosshair());
 
         foreach (NCOverhead overhead in _overheads)
         {
