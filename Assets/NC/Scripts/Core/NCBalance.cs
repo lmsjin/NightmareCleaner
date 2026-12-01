@@ -142,9 +142,36 @@ public class NCBalance : ScriptableObject
                     _cached = Instantiate(asset);
                 }
                 NCBalanceCsvLoader.Apply(_cached);
+
+                if (SoloBuild)
+                {
+                    _cached.soloTest = true; // 복사본만 바꾼다(에셋은 그대로)
+                }
             }
 
             return _cached;
+        }
+    }
+
+    /// <summary>테스트 빌드 표시 파일(빌드 데이터 폴더 MansionClash_Data 안). NCBuildTool이 테스트 빌드에만 넣는다.</summary>
+    public const string SoloMarkerFile = "NC_SoloDefault";
+
+    /// <summary>
+    /// 빌드를 혼자 테스트(허수아비) 모드로 켤지: 테스트 빌드 표시 파일이 있거나 실행 인자 "-solo".
+    /// 팀 배포 빌드는 에셋 soloTest 0으로 만들고 허수아비는 이것으로만 켠다.
+    /// 에디터에서는 데이터 폴더가 Assets라 표시 파일이 없고 인자도 없어 영향이 없다.
+    /// </summary>
+    public static bool SoloBuild { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void ReadSoloBuild()
+    {
+        bool argument = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-solo") >= 0;
+        bool marker = Application.isEditor == false && System.IO.File.Exists(System.IO.Path.Combine(Application.dataPath, SoloMarkerFile));
+        SoloBuild = argument || marker;
+        if (SoloBuild)
+        {
+            Debug.Log($"[NCBalance] 혼자 테스트(허수아비) 모드: {(marker ? "테스트 빌드" : "실행 인자 -solo")}");
         }
     }
 
