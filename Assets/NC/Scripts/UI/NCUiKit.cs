@@ -227,6 +227,25 @@ public static class NCUiKit
     /// </summary>
     public static T InstantiateView<T>(string resourcePath, RectTransform canvas) where T : Component
     {
+        T view = InstantiateWidget<T>(resourcePath, canvas);
+        if (view == null)
+        {
+            return null;
+        }
+
+        RectTransform rect = (RectTransform)view.transform;
+        Stretch(rect);
+        rect.localScale = Vector3.one;
+        rect.anchoredPosition3D = Vector3.zero;
+        view.gameObject.SetActive(false);
+        return view;
+    }
+
+    /// <summary>
+    /// 아트 프리팹(Resources/UI/Scenes/…)을 parent 아래에 프리팹의 크기·앵커 그대로 만들고 루트의 View 컴포넌트를 돌려준다(켜진 채). 못 찾으면 null.
+    /// </summary>
+    public static T InstantiateWidget<T>(string resourcePath, RectTransform parent) where T : Component
+    {
         GameObject prefab = Resources.Load<GameObject>(resourcePath);
         if (prefab == null)
         {
@@ -234,7 +253,7 @@ public static class NCUiKit
             return null;
         }
 
-        GameObject instance = Object.Instantiate(prefab, canvas, false);
+        GameObject instance = Object.Instantiate(prefab, parent, false);
         T view = instance.GetComponent<T>();
         if (view == null)
         {
@@ -243,11 +262,6 @@ public static class NCUiKit
             return null;
         }
 
-        RectTransform rect = (RectTransform)instance.transform;
-        Stretch(rect);
-        rect.localScale = Vector3.one;
-        rect.anchoredPosition3D = Vector3.zero;
-        instance.SetActive(false);
         return view;
     }
 }

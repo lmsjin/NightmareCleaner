@@ -1,36 +1,38 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 플레이어 한 명의 머리 위 표시. 체력바는 모두에게, 체력 숫자·탄창·재장전은 자기 것만 보여 준다.
+/// 플레이어 한 명의 머리 위 표시. 체력바와 탄창은 아트 프리팹 UI_PlayerOverlayHud(Resources/UI/Scenes)에 값만 채운다.
+/// 체력바는 모두에게, 탄창·재장전·대쉬 대기는 자기 것만 보여 준다(재장전·대쉬 바는 코드로 만든 것).
 /// 상대는 카메라에서 벽에 가려지면 숨긴다(위치를 알려 주지 않기 위해).
 /// 카메라가 움직인 뒤(LateUpdate)에 Tick을 불러야 흔들리지 않는다.
 /// </summary>
 public class NCOverhead
 {
+    private const string OverlayPath = "UI/Scenes/UI_PlayerOverlayHud";
+
     private const float HeadHeight = 2.15f; // 머리 위 기준점(발에서부터)
     private const float FaceHeight = 1.7f;
     private const float ChestHeight = 1f;
     private const float LowHpRatio = 0.3f;
 
-    private static readonly Vector2 BarSize = new Vector2(150f, 20f);
     private static readonly Vector2 ThinBarSize = new Vector2(150f, 10f);
-    private const float BarY = 34f;
+    private const float OverlayY = 44f;   // 프리팹 중심(=체력바 중심, 높이 35). 탄창 패널은 그 위에 있다
+    private const float ReloadY = 17f;    // 체력바 바로 아래
+    private const float DashY = 5f;
 
     private readonly int _slot;
     private readonly RectTransform _canvas;
     private readonly RectTransform _root;
-    private readonly Image _hpFill;
-    private readonly TextMeshProUGUI _hpText;
-    private readonly TextMeshProUGUI _ammoText;
+    private readonly NCOverlayHudView _view;
+    private readonly Color _hpColor;
+    private readonly Color _ammoColor;
     private readonly Image _reloadFill;
     private readonly RectTransform _reloadBar;
     private readonly Image _dashFill;
     private readonly RectTransform _dashBar;
 
     // 값이 바뀔 때만 글자를 새로 만든다.
-    private int _shownHp = -1;
     private int _shownAmmo = int.MinValue;
     private int _shownMagazine = -1;
 
@@ -41,23 +43,23 @@ public class NCOverhead
         _root = NCUiKit.NewRect("Overhead" + slot, parent);
         NCUiKit.Place(_root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
-        _hpFill = NCUiKit.NewBar("Hp", _root, NCStyle.SlotColor(slot), out RectTransform hpBar);
-        NCUiKit.Place(hpBar, new Vector2(0.5f, 0.5f), new Vector2(0f, BarY), BarSize);
-
-        _hpText = NCUiKit.NewText("HpText", hpBar, "", 16f, NCStyle.Text, style: FontStyles.Bold);
-        NCUiKit.Stretch(_hpText.rectTransform);
-
-        Image ammoBack = NCUiKit.NewImage("AmmoBack", _root, NCUiKit.RoundSprite, NCStyle.BarBack);
-        NCUiKit.Place(ammoBack.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(BarSize.x * 0.5f + 44f, BarY), new Vector2(76f, 28f));
-        _ammoText = NCUiKit.NewText("Ammo", ammoBack.transform, "", 20f, NCStyle.Text, style: FontStyles.Bold);
-        NCUiKit.Stretch(_ammoText.rectTransform);
+        _view = NCUiKit.InstantiateWidget<NCOverlayHudView>(OverlayPath, _root);
+        if (_view != null)
+        {
+            RectTransform rect = (RectTransform)_view.transform;
+            rect.anchoredPosition = new Vector2(0f, OverlayY);
+            _view.HpBar.minValue = 0f;
+            _view.HpBar.maxValue = 1f;
+            _hpColor = _view.HpFill != null ? _view.HpFill.color : Color.white;
+            _ammoColor = _view.RemainingCount != null ? _view.RemainingCount.color : Color.white;
+        }
 
         _reloadFill = NCUiKit.NewBar("Reload", _root, NCStyle.Text, out _reloadBar);
-        NCUiKit.Place(_reloadBar, new Vector2(0.5f, 0.5f), new Vector2(0f, BarY - 17f), ThinBarSize);
+        NCUiKit.Place(_reloadBar, new Vector2(0.5f, 0.5f), new Vector2(0f, ReloadY), ThinBarSize);
 
         // 대쉬 대기(대기 중에만)
         _dashFill = NCUiKit.NewBar("Dash", _root, NCStyle.Success, out _dashBar);
-        NCUiKit.Place(_dashBar, new Vector2(0.5f, 0.5f), new Vector2(0f, BarY - 29f), ThinBarSize);
+        NCUiKit.Place(_dashBar, new Vector2(0.5f, 0.5f), new Vector2(0f, DashY), ThinBarSize);
     }
 
     public void Tick()
@@ -80,7 +82,7 @@ public class NCOverhead
         }
 
         ShowDash(player, mine);
-        ShowHealth(player.Health, mine);
+        ShowHealth(player.Health);
         ShowAmmo(player.Gun, mine);
     }
 
@@ -133,26 +135,26 @@ public class NCOverhead
         }
     }
 
-    private void ShowHealth(NCHealth health, bool mine)
+    private void ShowHealth(NCHealth health)
     {
-        float ratio = health.Ratio;
-        NCUiKit.SetBar(_hpFill, ratio);
-        _hpFill.color = ratio <= LowHpRatio ? NCStyle.Danger : NCStyle.SlotColor(_slot);
-
-        _hpText.enabled = mine;
-        if (mine && health.Hp != _shownHp)
+        if (_view == null)
         {
-            _shownHp = health.Hp;
-            _hpText.text = health.Hp.ToString();
+            return;
+        }
+
+        float ratio = health.Ratio;
+        _view.HpBar.SetValueWithoutNotify(ratio);
+        if (_view.HpFill != null)
+        {
+            _view.HpFill.color = ratio <= LowHpRatio ? NCStyle.Danger : _hpColor;
         }
     }
 
     private void ShowAmmo(NCGun gun, bool mine)
     {
-        GameObject ammoBack = _ammoText.transform.parent.gameObject;
-        if (ammoBack.activeSelf != mine)
+        if (_view != null && _view.BulletPanel != null && _view.BulletPanel.activeSelf != mine)
         {
-            ammoBack.SetActive(mine);
+            _view.BulletPanel.SetActive(mine);
         }
 
         bool reloading = mine && gun.IsReloading;
@@ -168,6 +170,12 @@ public class NCOverhead
 
         NCUiKit.SetBar(_reloadFill, gun.ReloadRatio);
 
+        if (_view == null)
+        {
+            return;
+        }
+
+        // 과충전 중에는 탄이 줄지 않으므로 남은 탄 숫자 색으로만 알린다.
         bool unlimited = gun.IsOvercharged;
         int ammo = unlimited ? -100 : gun.Ammo;
         if (ammo == _shownAmmo && gun.MagazineSize == _shownMagazine)
@@ -177,7 +185,15 @@ public class NCOverhead
 
         _shownAmmo = ammo;
         _shownMagazine = gun.MagazineSize;
-        _ammoText.text = unlimited ? "무제한" : $"{gun.Ammo}/{gun.MagazineSize}";
-        _ammoText.color = unlimited ? NCStyle.ShotOvercharge : (gun.Ammo == 0 ? NCStyle.Danger : NCStyle.Text);
+        if (_view.RemainingCount != null)
+        {
+            _view.RemainingCount.text = gun.Ammo.ToString();
+            _view.RemainingCount.color = unlimited ? NCStyle.ShotOvercharge : (gun.Ammo == 0 ? NCStyle.Danger : _ammoColor);
+        }
+
+        if (_view.MaxCount != null)
+        {
+            _view.MaxCount.text = gun.MagazineSize.ToString();
+        }
     }
 }
