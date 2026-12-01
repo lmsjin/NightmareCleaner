@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 미니맵(오른쪽 상단, 위 = 북쪽). 맵 윤곽 위에 점령 구역·유령 캠프·내 위치만 표시한다.
-/// 상대 위치는 공개하지 않는다.
+/// 미니맵(오른쪽 상단, 위 = 북쪽). 맵 윤곽 위에 유령 캠프·내 위치만 표시한다.
+/// 상대 위치와 점령 상태·범위는 표시하지 않는다(점령 상태는 HUD 상태 줄과 바닥 원이 보여 준다).
 /// </summary>
 public class NCMinimap
 {
@@ -16,7 +16,6 @@ public class NCMinimap
     private readonly RectTransform _content;
     private readonly RawImage _map;
     private readonly List<CampMark> _camps = new List<CampMark>();
-    private Image _zone;
     private Image _me;
     private Image _meDot;
     private Bounds _bounds;
@@ -63,11 +62,6 @@ public class NCMinimap
             _camps.Add(new CampMark(_content, camp, this));
         }
 
-        float diameter = NCBalance.Get.captureRadius * 2f;
-        Vector2 zoneSize = ToMapSize(new Vector3(diameter, 0f, diameter));
-        _zone = NCUiKit.NewImage("Zone", _content, NCUiKit.CircleSprite, NCStyle.Text);
-        NCUiKit.Place(_zone.rectTransform, new Vector2(0.5f, 0.5f), ToMap(session.ZonePosition), Vector2.Max(zoneSize, Vector2.one * 14f));
-
         _me = NCUiKit.NewImage("Me", _content, NCUiKit.CircleSprite, Color.white);
         NCUiKit.Place(_me.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 14f);
         _meDot = NCUiKit.NewImage("Dot", _me.rectTransform, NCUiKit.CircleSprite, NCStyle.P1);
@@ -96,19 +90,14 @@ public class NCMinimap
             return;
         }
 
-        bool sessionValid = session != null && session.Object != null && session.Object.IsValid;
-        NCGhostCamp warned = sessionValid && session.EventPhase == NCEventPhase.Warning ? session.EventCampObject : null;
+        bool sessionValid = session != null && session.Object != null && session.Object.IsValid && session.IsPlaying;
+        NCGhostCamp eventCamp = sessionValid && NCBalance.Get.ghostEventMode ? session.EventCampObject : null;
+        bool warning = eventCamp != null && session.EventPhase == NCEventPhase.Warning;
+        int seconds = warning ? Mathf.CeilToInt(session.EventRemaining) : 0;
 
         foreach (CampMark camp in _camps)
         {
-            camp.Tick(warned);
-        }
-
-        if (session != null && session.Object != null && session.Object.IsValid)
-        {
-            Color color = NCSession.ZoneColor(session.Zone);
-            color.a = session.Zone == NCZoneState.Contested ? 0.4f + 0.5f * Mathf.PingPong(Time.time * 2f, 1f) : 0.7f;
-            _zone.color = color;
+            camp.Tick(eventCamp, warning, seconds);
         }
 
         bool valid = me != null && me.Object != null && me.Object.IsValid;
@@ -123,10 +112,19 @@ public class NCMinimap
 
     private class CampMark
     {
+        // 연출 상수
+        private const float TextSize = 16f;
+        private const float OutlineWidth = 0.3f;
+        private const float WarnFillMin = 0.35f;   // 예고 중 빨간 면 맥박(투명도)
+        private const float WarnFillMax = 0.75f;
+        private const float WarnPulseSpeed = 2.2f;
+        private const float ActiveFill = 0.5f;     // 등장 중 빨간 면
+
         private readonly NCGhostCamp _camp;
+        private readonly Image _fill;
         private readonly Image _frame;
         private readonly TextMeshProUGUI _text;
-        private int _shown = -1;
+        private string _shown;
 
         public CampMark(RectTransform parent, NCGhostCamp camp, NCMinimap map)
         {
@@ -134,40 +132,50 @@ public class NCMinimap
             Bounds b = camp.AreaBounds;
             RectTransform rect = NCUiKit.NewRect("Camp", parent);
             NCUiKit.Place(rect, new Vector2(0.5f, 0.5f), map.ToMap(b.center), map.ToMapSize(b.size));
+            _fill = NCUiKit.NewImage("Fill", rect, NCUiKit.RoundSprite, Color.clear);
+            NCUiKit.Stretch(_fill.rectTransform);
             _frame = NCUiKit.NewImage("Frame", rect, NCUiKit.FrameSprite, NCStyle.BrassDim);
             NCUiKit.Stretch(_frame.rectTransform);
-            _text = NCUiKit.NewText("Text", rect, "", 13f, NCStyle.Text, style: FontStyles.Bold);
+            _text = NCUiKit.NewText("Text", rect, "", TextSize, NCStyle.Text, style: FontStyles.Bold);
+            _text.outlineWidth = OutlineWidth;
+            _text.outlineColor = Color.black;
             NCUiKit.Stretch(_text.rectTransform);
         }
 
-        /// <summary>warned: 유령 이벤트로 예고 중인 캠프(깜빡이며 나올 종류를 보여 준다).</summary>
-        public void Tick(NCGhostCamp warned)
+        /// <summary>eventCamp: 유령 이벤트 중인 캠프. 예고 중이면 빨간 면이 맥박치며 방 이름·남은 초, 등장 중이면 방 이름·종류·마리.</summary>
+        public void Tick(NCGhostCamp eventCamp, bool warning, int seconds)
         {
             if (_camp == null || _camp.Object == null || _camp.Object.IsValid == false)
             {
                 return;
             }
 
-            bool warning = warned == _camp && _camp.IsActive == false;
-            int state = warning ? 10 + (int)_camp.Type : (_camp.IsActive ? 1 + (int)_camp.Type : 0);
-            if (state != _shown)
+            bool isEvent = eventCamp == _camp;
+            bool warned = isEvent && warning && _camp.IsActive == false;
+            bool active = _camp.IsActive;
+            string type = NCHud.GhostLabel(_camp.Type).Replace(" 유령", "");
+
+            string text = warned ? $"{_camp.Label}\n{seconds}초"
+                : active ? $"{_camp.Label}\n{type} {_camp.AliveCount}"
+                : "";
+            if (text != _shown)
             {
-                _shown = state;
-                _text.text = state >= 1 ? NCHud.GhostLabel(_camp.Type).Replace(" 유령", "") : "";
+                _shown = text;
+                _text.text = text;
             }
 
-            if (warning)
+            Color fill = NCStyle.GhostTelegraph;
+            if (warned)
             {
-                Color color = NCStyle.GhostTelegraph;
-                color.a = 0.25f + 0.75f * Mathf.PingPong(Time.time * 2.5f, 1f);
-                _frame.color = color;
-                _text.color = color;
+                fill.a = Mathf.Lerp(WarnFillMin, WarnFillMax, Mathf.PingPong(Time.time * WarnPulseSpeed, 1f));
             }
             else
             {
-                _frame.color = state >= 1 ? NCStyle.GhostTelegraph : NCStyle.BrassDim;
-                _text.color = NCStyle.Text;
+                fill.a = active ? ActiveFill : 0f;
             }
+
+            _fill.color = fill;
+            _frame.color = warned || active ? NCStyle.GhostTelegraph : NCStyle.BrassDim;
         }
     }
 }

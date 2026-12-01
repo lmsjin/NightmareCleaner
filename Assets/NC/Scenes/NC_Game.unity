@@ -419,7 +419,7 @@ GameObject:
   m_Component:
   - component: {fileID: 107698052}
   m_Layer: 0
-  m_Name: "\uB0A8\uCABD_\uC751\uC811\uD640"
+  m_Name: "\uBD81\uCABD_\uC751\uC811\uD640"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1046,7 +1046,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 212178149}
-  m_LocalRotation: {x: 0.47715876, y: -0, z: -0, w: 0.87881714}
+  m_LocalRotation: {x: -0.000000020857271, y: 0.87881714, z: -0.47715876, w: -0.000000038414317}
   m_LocalPosition: {x: 0, y: 0, z: 3.2000008}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1078,7 +1078,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uBD81\uB3D9 \uBC29"
+  m_text: "\uB0A8\uC11C \uBC29"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
   m_sharedMaterial: {fileID: 5855469519288464090, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
@@ -1413,7 +1413,7 @@ Transform:
   m_GameObject: {fileID: 296916734}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
-  m_LocalPosition: {x: 0, y: 0.03, z: 1.5462694}
+  m_LocalPosition: {x: 0, y: 0.07, z: 1.5462694}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1660,7 +1660,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 370134467}
-  m_LocalRotation: {x: 0.47715876, y: -0, z: -0, w: 0.87881714}
+  m_LocalRotation: {x: -0.000000020857271, y: 0.87881714, z: -0.47715876, w: -0.000000038414317}
   m_LocalPosition: {x: 0, y: 0, z: 3.2000008}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1692,7 +1692,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uB0A8\uC11C \uBC29"
+  m_text: "\uBD81\uB3D9 \uBC29"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
   m_sharedMaterial: {fileID: 5855469519288464090, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
@@ -1927,7 +1927,7 @@ GameObject:
   m_Component:
   - component: {fileID: 459873262}
   m_Layer: 0
-  m_Name: "\uB0A8\uB3D9_\uC8FC\uBC29"
+  m_Name: "\uBD81\uC11C_\uC8FC\uBC29"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1991,7 +1991,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC5F0\uD68C\uC7A5"
+  m_text: "\uB0A8\uCABD\uBC29\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
   m_sharedMaterial: {fileID: 5855469519288464090, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
@@ -2122,7 +2122,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 464087028}
-  m_LocalRotation: {x: 0.47715876, y: -0, z: -0, w: 0.87881714}
+  m_LocalRotation: {x: -0.000000020857271, y: 0.87881714, z: -0.47715876, w: -0.000000038414317}
   m_LocalPosition: {x: 0, y: 0, z: 1.1000004}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -2159,7 +2159,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 504352492}
-  m_LocalRotation: {x: 0.47715876, y: -0, z: -0, w: 0.87881714}
+  m_LocalRotation: {x: -0.000000020857271, y: 0.87881714, z: -0.47715876, w: -0.000000038414317}
   m_LocalPosition: {x: 0, y: 0, z: 3.2000008}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -2191,7 +2191,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uBD81\uC11C \uBC29"
+  m_text: "\uB0A8\uB3D9 \uBC29"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
   m_sharedMaterial: {fileID: 5855469519288464090, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
@@ -2576,7 +2576,7 @@ GameObject:
   m_Component:
   - component: {fileID: 533839891}
   m_Layer: 0
-  m_Name: "\uBD81\uB3D9_\uC0AC\uBB34\uC2E4"
+  m_Name: "\uB0A8\uC11C_\uC0AC\uBB34\uC2E4"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4364,7 +4364,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1003906581}
   m_Layer: 0
-  m_Name: "\uB3D9_\uC751\uC811\uC2E4"
+  m_Name: "\uC11C_\uC751\uC811\uC2E4"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4462,7 +4462,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1024993810}
   m_Layer: 0
-  m_Name: "\uBD81\uCABD_\uBCF5\uB3C4"
+  m_Name: "\uB0A8\uCABD_\uBCF5\uB3C4"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5276,7 +5276,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1278479371}
   m_Layer: 0
-  m_Name: "\uBD81\uC11C_\uC11C\uC7AC"
+  m_Name: "\uB0A8\uB3D9_\uC11C\uC7AC"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6062,7 +6062,7 @@ GameObject:
   - component: {fileID: 1514409763}
   - component: {fileID: 1514409764}
   m_Layer: 0
-  m_Name: "Camp_\uC5F0\uD68C\uC7A5"
+  m_Name: "Camp_\uB0A8\uCABD\uBC29"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6239,7 +6239,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1546989336}
-  m_LocalRotation: {x: 0.47715876, y: -0, z: -0, w: 0.87881714}
+  m_LocalRotation: {x: -0.000000020857271, y: 0.87881714, z: -0.47715876, w: -0.000000038414317}
   m_LocalPosition: {x: 0, y: 0, z: 3.2000008}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -6271,7 +6271,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uB0A8\uCABD \uBC29"
+  m_text: "\uBD81\uCABD \uBC29"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
   m_sharedMaterial: {fileID: 5855469519288464090, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
@@ -6780,7 +6780,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1734210100}
   m_Layer: 0
-  m_Name: "\uC11C_\uAC24\uB7EC\uB9AC"
+  m_Name: "\uB3D9_\uAC24\uB7EC\uB9AC"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6960,7 +6960,7 @@ Transform:
   m_GameObject: {fileID: 1764595917}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000003090862, y: 0.7071068, z: -0.7071068, w: -0.00000003090862}
-  m_LocalPosition: {x: 0, y: 0.015, z: 1.5462694}
+  m_LocalPosition: {x: 0, y: 0.06, z: 1.5462694}
   m_LocalScale: {x: 8, y: 8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8249,7 +8249,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1931858985}
-  m_LocalRotation: {x: 0.47715876, y: -0, z: -0, w: 0.87881714}
+  m_LocalRotation: {x: -0.000000020857271, y: 0.87881714, z: -0.47715876, w: -0.000000038414317}
   m_LocalPosition: {x: 0, y: 0, z: 3.2000008}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -8281,7 +8281,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uB0A8\uB3D9 \uBC29"
+  m_text: "\uBD81\uC11C \uBC29"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
   m_sharedMaterial: {fileID: 5855469519288464090, guid: 3dae5cdcc8ca66c40a4574167b85ef5f, type: 2}
@@ -9125,7 +9125,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2136021149}
   m_Layer: 0
-  m_Name: "\uB0A8\uC11C_\uCC3D\uACE0"
+  m_Name: "\uBD81\uB3D9_\uCC3D\uACE0"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
