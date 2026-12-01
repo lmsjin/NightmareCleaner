@@ -51,7 +51,7 @@
 ## 파일 (`Assets/NC/Scripts`)
 | 파일 | 역할 |
 |---|---|
-| `Core/NCBalance` | 모든 수치. 에셋 `NC/Resources/NCBalance.asset`. `soloTest`를 켜면 2P 자리에 허수아비가 생긴다(행동은 `soloDummy`) |
+| `Core/NCBalance` | 모든 수치. 에셋 `NC/Resources/NCBalance.asset`. `soloTest`를 켜면 2P 자리에 허수아비가 생긴다(행동은 `soloDummy`). 테스트 빌드는 데이터 폴더의 표시 파일 `NC_SoloDefault`(또는 실행 인자 `-solo`)로 켠다(`SoloBuild`, 복사본만 바뀜, 에디터 영향 없음) |
 | `World/NCMapRefs` | 씬 `Map`에 붙은 맵 구성 연결(벽 루트 `walls`, 바닥 이름 표시 `floorNameMarker`, 가구 루트 `furniture`). `NCWallFade`가 읽는다 |
 | `DataTable/NCBalanceCsvLoader` | `NC/Resources/Data_Table.CSV`의 "Unity 필드명" 열(예: `basic.hp`)에 맞춰 "값"을 `NCBalance.Get`(에셋 복사본)에 덮어쓴다. CSV는 UTF-8로 저장 |
 | `Player/NCDummyBrain` | 솔로 테스트 허수아비의 입력 계산(Host 전용, Tick 기반이라 Random 안 씀). 허수아비는 조종자 없는 진짜 `NC_Player`(`NCPlayer.IsDummy`), 입력은 `NCPlayer.TryGetInput`으로 받는다 |
@@ -70,8 +70,10 @@
 | `Fx/NCWallFade` | **원형 투시**(내 화면만): 화면에서 대상 둘레 원(반지름 화면 높이의 0.16, 가장자리 0.07) 안에 있고 대상보다 카메라 쪽(0.6 이상)인 벽·키 큰 가구(높이 1.8 이상)를 디더로 비친다(가운데 85%). 벽 모양·방향 무관. 대상: 내 캐릭터(관전 중이면 따라가는 캐릭터), 화면 안에 있고 바닥 기준으로 벽에 가리지 않은 상대(벽 너머 상대는 계속 숨김). 시작 시 `NCMapRefs`에 연결된 벽(`_Plan` 바닥 제외)·가구 중 키 큰 것의 재질을 같은 색·텍스처의 `NC/SeeThrough` 재질로 바꿔 끼움(실행 중에만, 노멀맵은 빠짐). 셰이더 `NC/Shaders/NC_SeeThrough.shader`(+`.hlsl`)는 URP Lit 패스 파일을 그대로 포함하고 프래그먼트 앞에서만 자른다(그림자 패스는 안 자름, URP 17.3 기준). 빌드에서 빠지지 않게 `Resources/Fx/NC_SeeThrough.mat`을 복제해 쓴다. `NCCameraRig.LateUpdate`가 부름 |
 | `UI/NCLobbyPreview` | 대기실 카드의 캐릭터 미리보기. `NC_Player/Body`만 복제해 지하(y -200)에 세우고 전용 카메라·조명으로 찍어 카드에 띄운다. 참가 대기=실루엣, 준비 중=회전, 준비 완료=정면·점프·발밑 녹색 빛(카드 녹색 테두리는 `NCLobbyScreen`). 대기실이 보일 때만 켜진다 |
 | `UI/NCGhostEventAlert` | 유령 이벤트 알림(내 화면만). 시간 칸 아래 어두운 배너(예고: "유령 예고 · 북동 방 · 12초"+종류·최대 점수, 등장: "북동 방 · 탱커 1마리"), 예고 중 테두리 맥박·예고/등장 순간 잠깐 커짐. 방향 표식: 내 캐릭터 둘레(가로 300·세로 230 타원)에서 이벤트 방 쪽을 가리키는 화살표와 방 이름·거리(화면 가장자리에 붙이면 HUD와 겹쳐서), 방이 화면에 충분히 보이면 방 위에 ▼, **그 방 안에 들어가면 숨김**(나오면 다시 뜸, 관전 중이면 따라가는 캐릭터 기준). 미니맵은 `NCMinimap`이 이벤트 방을 빨간 면으로 채우고 방 이름·남은 초/종류·마리를 쓴다. `NCHud`가 Tick·LateTick을 부른다 |
+| `UI/NCAimLine` | 조준선(내 화면만): 총구 앞에서 조준점까지 탄이 날아갈 길을 월드 LineRenderer로 그린다. 탄과 같은 경로(몸 중심·총구 높이에서 조준점 쪽 수평, `NCBulletSystem.ServerFire`)이고 끝은 조준점·사거리·벽(`WallDistance`) 중 가까운 곳. 끝 높이는 조준점 평면(발 + 1m)이라 선 끝이 조준점 원에 닿는다. 평소 흰색 반투명, 과충전 청록, 재장전 중·탄 없음은 옅게. 상대 조준선은 그리지 않는다. `NCHud`가 조준점과 같은 조건으로 부른다 |
 | `UI/NCHitFeedback` | 명중 표시·피해 숫자·피격 번쩍임과 방향(내 화면만). `NCBulletSystem.RpcHit`이 호출. 조준이 흔들리므로 카메라는 흔들지 않는다 |
 | `Fx/NCSfx` | 사격·명중·처치·피격·사망음(`NC/Resources/Audio`). 대기실·결과 소리 4개(`bgm_*`)는 `NCUi`가 루트 `Assets/Resources/Audio`에서 읽는다. 음량·거리 상수는 파일 상단 |
+| `Editor/NCBuildTool` | 팀 배포 빌드: Windows 64비트 빌드 → `Builds/MansionClash_v{버전}_{날짜}/` + 같은 이름 zip(BurstDebug 폴더 제외, 압축 풀면 바로 exe). **테스트 빌드**(권장, 이름에 `_test`): `MansionClash_Data/NC_SoloDefault` 표시 파일을 넣어 exe를 켜면 허수아비 모드(친구가 들어오면 자리를 넘겨 2인도 됨). **정식 빌드**: 표시 파일 없음, soloTest가 켜져 있으면 거부. 메뉴 `NC/빌드 → zip 만들기`(버전 마지막 자리 올릴지 묻고, soloTest 켜져 있으면 거부). 스크립트에서는 `NCBuildTool.Build(bumpVersion, out error)` |
 
 ## 네트워크 규칙
 - 피해·사망·회복·유령·보상·점령·승패는 **Host만** 확정한다. 화면은 `[Networked]` 값을 읽어 그린다.
@@ -84,7 +86,7 @@
 - 메뉴를 열어도 시간은 멈추지 않는다.
 
 ## 조작
-WASD 이동 · 마우스 우클릭 대쉬(이동 키 방향, 없으면 마우스 방향) · 마우스 조준(커서 자리에 빨간 동그라미 조준점, 경기 중 OS 커서는 숨김) · 좌클릭 연사 · R 재장전 · Q 과충전 · H 조작키 표시(경기 중 켜기·끄기, 카운트다운에는 늘 보임) · Esc 메뉴 · F3 성능 표시
+WASD 이동 · 마우스 우클릭 대쉬(이동 키 방향, 없으면 마우스 방향) · 마우스 조준(커서 자리에 빨간 동그라미 조준점, 총구에서 조준점까지 조준선, 경기 중 OS 커서는 숨김) · 좌클릭 연사 · R 재장전 · Q 과충전 · H 조작키 표시(경기 중 켜기·끄기, 카운트다운에는 늘 보임) · Esc 메뉴 · F3 성능 표시
 
 ## 코드 구조 규칙 (2026-11-30)
 스파게티 코드와 관리 문제를 막기 위한 규칙. 새 코드부터 지키고, 지금 어긋난 곳은 "현재 예외"에 적어 두었다가 그 파일을 크게 손볼 때 맞춘다.
@@ -110,7 +112,8 @@ WASD 이동 · 마우스 우클릭 대쉬(이동 키 방향, 없으면 마우스
 - 플레이어 입력은 `GetInput` 대신 `NCPlayer.TryGetInput`으로 받는다(허수아비 입력 포함).
 - **맵·에셋은 패키지(.unitypackage)를 통째로 가져오지 않는다.** 가져오기 창에서 필요한 폴더만 체크한다. 2026-11-30 `Room_v03_w02` 패키지에 URP 템플릿(`Settings`·`InputSystem_Actions`·`Readme`·`TutorialInfo`·`SampleScene`)이 들어 있어 이 프로젝트의 URP 설정을 옛 버전으로 덮어썼다(git으로 복구함). 새 모델은 `Assets/Map` 아래에 둔다(Read/Write 자동).
 - **씬은 한 번에 한 사람만 고친다.** `NC_Game.unity`는 병합이 거의 불가능하다. 고치기 전에 팀에 알리고, 끝나면 바로 커밋·푸시한다.
-- **커밋 전 확인**: `NCBalance.asset`의 `soloTest`가 0인지 본다. Unity가 자동으로 바꾼 폰트(`*SDF.asset`)는 빼고 커밋한다. 이 문서의 파일 표·결정 표와 진행상황.md도 같이 갱신한다.
+- **팀 배포 빌드는 `NC → 빌드 → zip 만들기` 메뉴로만 만들고 GitHub Releases에 올린다**(저장소에 커밋하지 않음, 2026-12-01). 출력은 항상 프로젝트 안 `Builds/`(gitignore). 정식 빌드만 soloTest가 켜져 있으면 거부한다. 올리는 순서는 `README.md`
+- **커밋 전 확인**: `NCBalance.asset`의 `soloTest`가 0인지 본다. Unity가 자동으로 바꾼 폰트(`*SDF.asset`)는 빼고 커밋한다. 빌드하면 폰트 3개와 `Assets/Settings` 2개·`ProjectSettings` 2개(Graphics·ProjectSettings)가 바뀌는데 내용 변화가 없거나 폰트 캐시라 되돌린다(`git checkout --`). 이 문서의 파일 표·결정 표와 진행상황.md도 같이 갱신한다.
 - **큰 기능이 끝날 때마다 가벼운 점검**: 쓰지 않는 파일, 이름으로 찾는 코드, 500줄 넘는 파일을 확인하고 결과를 진행상황.md에 한 줄 남긴다.
 
 ## 남은 작업
