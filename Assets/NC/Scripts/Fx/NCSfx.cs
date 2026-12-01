@@ -117,7 +117,7 @@ public static class NCSfx
         AudioSource voice = _voices[_nextVoice];
         _nextVoice = (_nextVoice + 1) % VoiceCount;
         voice.clip = clip;
-        voice.volume = volume;
+        voice.volume = volume * NCAudioSettings.Effect; // 설정창 효과음 음량
         voice.panStereo = pan;
         voice.pitch = 1f + Random.Range(-PitchJitter, PitchJitter);
         voice.Play();

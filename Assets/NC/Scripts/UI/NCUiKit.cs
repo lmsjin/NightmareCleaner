@@ -220,4 +220,34 @@ public static class NCUiKit
         Stretch(text.rectTransform);
         return button;
     }
+
+    /// <summary>
+    /// 아트 프리팹(Resources/UI/Scenes/…)을 canvas 아래에 만들고 루트의 View 컴포넌트를 돌려준다.
+    /// 화면 전체에 맞추고 꺼 둔다(켜질 때 프리팹의 열림 애니메이션이 처음부터 재생된다). 못 찾으면 null.
+    /// </summary>
+    public static T InstantiateView<T>(string resourcePath, RectTransform canvas) where T : Component
+    {
+        GameObject prefab = Resources.Load<GameObject>(resourcePath);
+        if (prefab == null)
+        {
+            Debug.LogError($"[UI] {resourcePath} 프리팹을 찾을 수 없음 — 경로 확인");
+            return null;
+        }
+
+        GameObject instance = Object.Instantiate(prefab, canvas, false);
+        T view = instance.GetComponent<T>();
+        if (view == null)
+        {
+            Debug.LogError($"[UI] {resourcePath} 루트에 {typeof(T).Name}이 없음 — Variant 루트에 붙었는지 확인");
+            Object.Destroy(instance);
+            return null;
+        }
+
+        RectTransform rect = (RectTransform)instance.transform;
+        Stretch(rect);
+        rect.localScale = Vector3.one;
+        rect.anchoredPosition3D = Vector3.zero;
+        instance.SetActive(false);
+        return view;
+    }
 }
