@@ -52,8 +52,7 @@ MonoBehaviour:
     hp: 40
     speed: 2.5
     damage: 8
-    telegraph: 0.5
-    recovery: 1
+    contactInterval: 1
     killHeal: 5
     radius: 0.45
     bodyScale: 1
@@ -63,8 +62,7 @@ MonoBehaviour:
     hp: 60
     speed: 4
     damage: 10
-    telegraph: 0.35
-    recovery: 0.8
+    contactInterval: 0.8
     killHeal: 8
     radius: 0.4
     bodyScale: 0.8
@@ -74,14 +72,12 @@ MonoBehaviour:
     hp: 200
     speed: 2
     damage: 20
-    telegraph: 0.8
-    recovery: 1.4
+    contactInterval: 1.4
     killHeal: 20
     radius: 0.65
     bodyScale: 1.5
     eventBonus: 18
   ghostDetectRange: 6
-  ghostAttackRange: 1.2
   ghostChaseMargin: 3
   ghostLostSeconds: 1.5
   ghostReturnHealPerSecond: 0.25
