@@ -58,7 +58,7 @@
 | `Core/NCSession` | 경기 단계, 점령, 지배율, 승패, 초기화, 결과 통계(판정에 쓰지 않음) |
 | `Core/NCLauncher` | 방 생성·참가, 플레이어 생성, 입력 수집 |
 | `Player/NCPlayer` | 슬롯, 이동, 대쉬, 조준, 스폰 이동 |
-| `Player/NCPlayerVisual` | 플레이어 외형 연출(모든 화면). 모델 `NC_Player/Body/Model`(FBX `NC/Resources/FBX/Character`, 키 1.6), Animator `FBX/Character/Animators/Player.controller`의 상태(Idle·Walk·Shot·Reload·BeShot·Down·DownWait·Restart)를 코드가 CrossFade한다. 우선순위: 쓰러짐 → 일어남 → 재장전 → 사격(과충전 포함) → 피격 → 걷기/대기. FBX의 `clean` 클립은 쓰지 않는다. 발사는 `NCGun.ShotCount`, 피격은 `NCHealth.HitCount`로 안다. 색은 텍스처 위 틴트: 평소 `slot1Tint`/`slot2Tint`(NC_Player 인스펙터, UI 슬롯색과 별개), 피격 빨강, 쓰러짐 어둡게 |
+| `Player/NCPlayerVisual` | 플레이어 외형 연출(모든 화면). 모델 `NC_Player/Body/Model`(FBX `NC/Resources/FBX/Character`, 키 1.6, 머티리얼 `FBX/Character/Materials/M_Character`(URP Lit). FBX 기본은 `M_Character_Unlit`), Animator `FBX/Character/Animators/Player.controller`의 상태(Idle·Walk·Shot·Reload·BeShot·Down·DownWait·Restart)를 코드가 CrossFade한다. 우선순위: 쓰러짐 → 일어남 → 재장전 → 사격(과충전 포함) → 피격 → 걷기/대기. FBX의 `clean` 클립은 쓰지 않는다. 발사는 `NCGun.ShotCount`, 피격은 `NCHealth.HitCount`로 안다. 색은 텍스처 위 틴트: 평소 `slot1Tint`/`slot2Tint`(NC_Player 인스펙터, UI 슬롯색과 별개), 피격 빨강, 쓰러짐 어둡게 |
 | `Player/NCHealth` | 체력, 자연 회복, 사망·부활, 부활 보호 |
 | `Player/NCGun` | 탄창, 자동 재장전, 과충전, 발사 요청 |
 | `World/NCBulletSystem` | 탄환 이동·명중(Host), 탄환 연출 RPC |
@@ -68,7 +68,7 @@
 | `Fx/NCFx` | 풀링 연출 |
 | `Core/NCCameraRig` | 쿼터뷰 카메라. 씬 `Main Camera`의 offset (0, 11, -7.2)·lookHeight 0.8·FOV 50 → 각도 약 55°, 거리 13.1(2026-11-30에 15.5에서 가깝게). 시점은 쿼터뷰 유지로 결정(1·3인칭 검토 후) |
 | `Fx/NCWallFade` | **원형 투시**(내 화면만): 화면에서 대상 둘레 원(반지름 화면 높이의 0.16, 가장자리 0.07) 안에 있고 대상보다 카메라 쪽(0.6 이상)인 벽·키 큰 가구(높이 1.8 이상)를 디더로 비친다(가운데 85%). 벽 모양·방향 무관. 대상: 내 캐릭터(관전 중이면 따라가는 캐릭터), 화면 안에 있고 바닥 기준으로 벽에 가리지 않은 상대(벽 너머 상대는 계속 숨김). 시작 시 `NCMapRefs`에 연결된 벽(`_Plan` 바닥 제외)·가구 중 키 큰 것의 재질을 같은 색·텍스처의 `NC/SeeThrough` 재질로 바꿔 끼움(실행 중에만, 노멀맵은 빠짐). 셰이더 `NC/Shaders/NC_SeeThrough.shader`(+`.hlsl`)는 URP Lit 패스 파일을 그대로 포함하고 프래그먼트 앞에서만 자른다(그림자 패스는 안 자름, URP 17.3 기준). 빌드에서 빠지지 않게 `Resources/Fx/NC_SeeThrough.mat`을 복제해 쓴다. `NCCameraRig.LateUpdate`가 부름 |
-| `UI/NCLobbyPreview` | 대기실 카드의 캐릭터 미리보기. `NC_Player/Body`만 복제해 지하(y -200)에 세우고 전용 카메라·조명으로 찍어 카드에 띄운다. 참가 대기=실루엣, 준비 중=회전, 준비 완료=정면·점프·발밑 녹색 빛(카드 녹색 테두리는 `NCLobbyScreen`). 대기실이 보일 때만 켜진다 |
+| `UI/NCLobbyPreview` | 대기실 카드의 캐릭터 미리보기. `NC_Player/Body`만 복제해 머티리얼을 `M_Character_Unlit`로 바꿔 끼우고 지하(y -200)에 세우고 전용 카메라·조명으로 찍어 카드에 띄운다. 참가 대기=실루엣, 준비 중=회전, 준비 완료=정면·점프·발밑 녹색 빛(카드 녹색 테두리는 `NCLobbyScreen`). 대기실이 보일 때만 켜진다 |
 | `UI/NCGhostEventAlert` | 유령 이벤트 알림(내 화면만). 시간 칸 아래 어두운 배너(예고: "유령 예고 · 북동 방 · 12초"+종류·최대 점수, 등장: "북동 방 · 탱커 1마리"), 예고 중 테두리 맥박·예고/등장 순간 잠깐 커짐. 방향 표식: 내 캐릭터 둘레(가로 300·세로 230 타원)에서 이벤트 방 쪽을 가리키는 화살표와 방 이름·거리(화면 가장자리에 붙이면 HUD와 겹쳐서), 방이 화면에 충분히 보이면 방 위에 ▼, **그 방 안에 들어가면 숨김**(나오면 다시 뜸, 관전 중이면 따라가는 캐릭터 기준). 미니맵은 `NCMinimap`이 이벤트 방을 빨간 면으로 채우고 방 이름·남은 초/종류·마리를 쓴다. `NCHud`가 Tick·LateTick을 부른다 |
 | `UI/NCAimLine` | 조준선(내 화면만): 총구 앞에서 조준점까지 탄이 날아갈 길을 월드 LineRenderer로 그린다. 탄과 같은 경로(몸 중심·총구 높이에서 조준점 쪽 수평, `NCBulletSystem.ServerFire`)이고 끝은 조준점·사거리·벽(`WallDistance`) 중 가까운 곳. 끝 높이는 조준점 평면(발 + 1m)이라 선 끝이 조준점 원에 닿는다. 평소 흰색 반투명, 과충전 청록, 재장전 중·탄 없음은 옅게. 상대 조준선은 그리지 않는다. `NCHud`가 조준점과 같은 조건으로 부른다 |
 | `UI/NCHitFeedback` | 명중 표시·피해 숫자·피격 번쩍임과 방향(내 화면만). `NCBulletSystem.RpcHit`이 호출. 조준이 흔들리므로 카메라는 흔들지 않는다 |

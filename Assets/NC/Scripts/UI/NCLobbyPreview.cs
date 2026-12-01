@@ -10,6 +10,9 @@ using UnityEngine.UI;
 /// </summary>
 public class NCLobbyPreview
 {
+    // 대기실 카드 캐릭터는 지하의 전용 조명 대신 텍스처 색 그대로 보이도록 Unlit 머티리얼로 바꿔 끼운다(인게임은 NC_Player의 Lit).
+    private const string UnlitMaterialPath = "FBX/Character/Materials/M_Character_Unlit";
+
     // 연출 상수(판정과 무관)
     private const int TextureSize = 256;
     private const float ImageSize = 270f;
@@ -59,9 +62,26 @@ public class NCLobbyPreview
 
         _renderers = _model.GetComponentsInChildren<Renderer>();
         _colors = new Color[_renderers.Length];
+        Material unlit = Resources.Load<Material>(UnlitMaterialPath);
+        if (unlit == null)
+        {
+            Debug.LogWarning($"[UI] {UnlitMaterialPath} 머티리얼을 찾을 수 없음 — 미리보기는 원래 머티리얼을 쓴다");
+        }
+
         for (int i = 0; i < _renderers.Length; i++)
         {
             Renderer r = _renderers[i];
+            if (unlit != null)
+            {
+                Material[] shared = r.sharedMaterials;
+                for (int m = 0; m < shared.Length; m++)
+                {
+                    shared[m] = unlit;
+                }
+
+                r.sharedMaterials = shared;
+            }
+
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Material material = r.material; // 미리보기 전용 복제본
             _colors[i] = r.name == "Torso" ? NCStyle.SlotColor(slot) : material.color;
