@@ -33,14 +33,6 @@ public class NCEntryView : MonoBehaviour
     [Tooltip("기본 조작 안내 (ControlsGuide_panel)")]
     [SerializeField] private GameObject _controls;
 
-    [Header("HUD-06 과충전")]
-    [Tooltip("과충전 패널 (Overcharge_panel) — 효과 남은 바를 이 아래에 붙인다")]
-    [SerializeField] private RectTransform _chargePanel;
-    [Tooltip("과충전 아이콘 (OverchargeIcon) — 상태에 따라 밝기·색이 바뀐다")]
-    [SerializeField] private Image _chargeIcon;
-    [Tooltip("과충전 상태 글자 (OverchargeText)")]
-    [SerializeField] private TextMeshProUGUI _chargeText;
-
     [Header("아직 쓰지 않는 아트 (경기 중 숨김)")]
     [Tooltip("탄약 패널 (Bullet_panel) — 탄창은 머리 위(NCOverhead)에 표시한다")]
     [SerializeField] private GameObject _ammoPanel;
@@ -52,9 +44,6 @@ public class NCEntryView : MonoBehaviour
     public TextMeshProUGUI DominanceText(int slot) => slot == 0 ? _dominanceText1P : _dominanceText2P;
     public RectTransform DominanceFill(int slot) => slot == 0 ? _dominanceFill1P : _dominanceFill2P;
     public GameObject Controls => _controls;
-    public RectTransform ChargePanel => _chargePanel;
-    public Image ChargeIcon => _chargeIcon;
-    public TextMeshProUGUI ChargeText => _chargeText;
     public GameObject AmmoPanel => _ammoPanel;
     public GameObject EffectPanel => _effectPanel;
 
@@ -75,10 +64,6 @@ public class NCEntryView : MonoBehaviour
         Set(ref _dominanceFill2P, Top + "2P_panel/CapturePercentage_Background (1)/CapturePercentage_Full", overwrite);
 
         SetObject(ref _controls, "ControlsGuide_panel", overwrite);
-
-        Set(ref _chargePanel, "Overcharge_panel", overwrite);
-        Set(ref _chargeIcon, "Overcharge_panel/OverchargeIcon", overwrite);
-        Set(ref _chargeText, "Overcharge_panel/OverchargeText", overwrite);
 
         SetObject(ref _ammoPanel, "Bullet_panel", overwrite);
         SetObject(ref _effectPanel, "Effect_panel", overwrite);

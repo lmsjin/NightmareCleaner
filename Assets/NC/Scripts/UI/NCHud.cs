@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 인게임 HUD. 확정된 값을 읽어 그리기만 한다.
 ///  - 상단 중앙: 남은 시간 · 점령 구역 상태, 양옆에 1P·2P 지배율(아트 프리팹 바)
-///  - 머리 위 체력·탄창·대쉬(NCOverhead), 유령 체력(NCGhostBar), 오른쪽 하단 과충전(아트 프리팹 UI_Entry)
+///  - 머리 위 체력·탄창·대쉬(NCOverhead), 유령 체력(NCGhostBar). 오른쪽 하단 과충전 패널은 2026-12-07 삭제(이벤트 모드에선 얻을 방법이 없음)
 ///  - 카운트다운 큰 숫자, 부활 대기, 보호 표시, 짧은 알림
 /// </summary>
 public class NCHud
@@ -24,13 +24,6 @@ public class NCHud
     private readonly List<NCGhostBar> _ghostBars = new List<NCGhostBar>();
     private readonly RectTransform _rootRect;
 
-    private readonly Image _chargeIcon;
-    private readonly Sprite _overchargeSprite;
-    private readonly Sprite _speedSprite;
-    private readonly Sprite _healthSprite;
-    private readonly TextMeshProUGUI _chargeText;
-    private readonly Image _chargeFill;
-    private readonly RectTransform _chargeBar;
 
     // 마우스 커서 자리의 빨간 조준점(경기 중·살아 있음·메뉴 닫힘일 때만, 그동안 OS 커서는 숨긴다).
     // 갈색 바닥·붉은 카펫에 묻히지 않도록 검은 테두리 위에 선명한 빨강을 겹쳐 그린다.
@@ -64,8 +57,6 @@ public class NCHud
     // 값이 바뀔 때만 글자를 새로 만든다(매 프레임 문자열 생성 방지).
     private int _shownSeconds = -1;
     private int _shownZone = -1;
-    private int _shownChargeState = -1;
-    private int _shownChargeTenths = -1;
     private int _shownCountdown = -1;
     private int _shownRespawn = -1;
 
@@ -123,7 +114,7 @@ public class NCHud
 
         // 알림
         RectTransform message = NCUiKit.NewPanel("Message", root, deep: true);
-        NCUiKit.Place(message, new Vector2(0.5f, 1f), new Vector2(0f, -236f), new Vector2(520f, 60f)); // 유령 배너(-138, 높이 82) 아래
+        NCUiKit.Place(message, new Vector2(0.5f, 1f), new Vector2(0f, -212f), new Vector2(520f, 60f)); // 유령 배너(-138, 높이 82) 바로 아래. 더 내리면 머리 위 탄창 숫자를 가린다
         _messageAccent = message.Find("Frame").GetComponent<Image>();
         _messageText = NCUiKit.NewText("Text", message, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
         NCUiKit.Stretch(_messageText.rectTransform);
@@ -134,15 +125,6 @@ public class NCHud
         _overheads = new[] { new NCOverhead(root, 0), new NCOverhead(root, 1) };
         root.Find("Overhead1").SetAsFirstSibling();
         root.Find("Overhead0").SetAsFirstSibling();
-
-        // 과충전 (프리팹)
-        _chargeIcon = _view.ChargeIcon;
-        _overchargeSprite = _chargeIcon != null ? _chargeIcon.sprite : null;
-        _speedSprite = Resources.Load<Sprite>("UI/Icon/mansion-clash-move-speed-up-512");
-        _healthSprite = Resources.Load<Sprite>("UI/Icon/mansion-clash-max-health-up-512");
-        _chargeText = _view.ChargeText;
-        _chargeFill = NCUiKit.NewBar("Bar", _view.ChargePanel, NCStyle.ShotOvercharge, out _chargeBar);
-        NCUiKit.Place(_chargeBar, new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(160f, 12f));
 
         _minimap = new NCMinimap(root);
         _hitFeedback = new NCHitFeedback(root, ShowMessage);
@@ -216,7 +198,7 @@ public class NCHud
     private static void AddDashGuide(RectTransform controls)
     {
         const float shift = 80f;
-        foreach (string group in new[] { "reload", "overcharge" })
+        foreach (string group in new[] { "reload" }) // 과충전(Q) 안내는 2026-12-07 프리팹에서 지움
         {
             if (controls.Find(group) is RectTransform rect)
             {
@@ -283,8 +265,6 @@ public class NCHud
 
         if (meReady)
         {
-            TickReward(me);
-
             if (down)
             {
                 float remaining = me.Health.RespawnRemaining;
@@ -413,42 +393,6 @@ public class NCHud
             case NCZoneState.Contested: return "대치 중";
             default: return "중립";
         }
-    }
-
-    /// <summary>오른쪽 아래 보상 칸: 과충전(보유·사용 중) / 이동 속도 / 최대 체력 보상과 남은 시간.</summary>
-    private void TickReward(NCPlayer me)
-    {
-        NCGun gun = me.Gun;
-        bool timedReward = me.Reward == NCReward.Speed || me.Reward == NCReward.Health;
-        bool active = timedReward || gun.IsOvercharged;
-        // 0 없음 · 1 과충전 보유 · 2 과충전 사용 중 · 3 이동 속도 · 4 최대 체력
-        int state = me.Reward == NCReward.Speed ? 3 : me.Reward == NCReward.Health ? 4 : (gun.IsOvercharged ? 2 : (gun.Charges > 0 ? 1 : 0));
-
-        if (state != _shownChargeState)
-        {
-            _shownChargeState = state;
-            _shownChargeTenths = -1;
-            Color tone = state == 3 ? NCStyle.Success : state == 4 ? NCStyle.Danger : NCStyle.ShotOvercharge;
-            _chargeText.text = state == 1 ? "사용 가능" : "충전 없음";
-            _chargeText.color = state == 0 ? NCStyle.TextDim : tone;
-            _chargeIcon.sprite = state == 3 && _speedSprite != null ? _speedSprite : state == 4 && _healthSprite != null ? _healthSprite : _overchargeSprite;
-            _chargeIcon.color = state == 0 ? new Color(1f, 1f, 1f, 0.3f) : (state == 2 ? NCStyle.ShotOvercharge : Color.white);
-            _chargeFill.color = tone;
-        }
-
-        if (active)
-        {
-            float remaining = timedReward ? me.RewardRemaining : gun.OverchargeRemaining;
-            int tenths = Mathf.CeilToInt(remaining * 10f);
-            if (tenths != _shownChargeTenths)
-            {
-                _shownChargeTenths = tenths;
-                _chargeText.text = $"{tenths / 10f:0.0}초";
-            }
-        }
-
-        _chargeBar.gameObject.SetActive(active);
-        NCUiKit.SetBar(_chargeFill, timedReward ? me.RewardRatio : gun.OverchargeRatio);
     }
 
     private void DetectEvents(NCSession session, bool playing)

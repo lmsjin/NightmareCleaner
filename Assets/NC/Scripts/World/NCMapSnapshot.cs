@@ -1,7 +1,9 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// 미니맵 배경용 "맵 윤곽" 사진. 씬이 열릴 때 한 번만 위에서 찍어 둔다(매 프레임 렌더링 없음).
+/// 그림자·후처리 없이 찍는다(게임 화면 그림자는 그대로).
 /// 정식 지도 그림(UI 담당의 ui_map_mansion)이 오면 미니맵이 이 사진 대신 그 그림을 쓰면 된다 — 좌표 범위(Bounds)는 그대로.
 /// </summary>
 public static class NCMapSnapshot
@@ -49,6 +51,11 @@ public static class NCMapSnapshot
 
         GameObject camObject = new GameObject("NC_SnapshotCamera");
         Camera cam = camObject.AddComponent<Camera>();
+
+        // 지도에는 해(방향광)가 만드는 벽·가구 그림자 띠와 화면 효과(후처리)가 들어가지 않게 이 카메라만 끈다.
+        UniversalAdditionalCameraData urp = cam.GetUniversalAdditionalCameraData();
+        urp.renderShadows = false;
+        urp.renderPostProcessing = false;
         cam.orthographic = true;
         cam.orthographicSize = bounds.size.z * 0.5f;
         cam.aspect = (float)Width / height;

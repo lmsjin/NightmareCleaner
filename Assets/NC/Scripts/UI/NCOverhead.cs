@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 플레이어 한 명의 머리 위 표시. 체력바와 탄창은 아트 프리팹 UI_PlayerOverlayHud(Resources/UI/Scenes)에 값만 채운다.
-/// 체력바는 모두에게, 탄창·재장전·대쉬 대기는 자기 것만 보여 준다(재장전·대쉬 바는 코드로 만든 것).
+/// 체력바는 모두에게, 탄창·재장전·대쉬 아이콘(체력바 왼쪽, NCDashIcon)은 자기 것만 보여 준다(재장전 바·대쉬 아이콘은 코드로 만든 것).
 /// 상대는 카메라에서 벽에 가려지면 숨긴다(위치를 알려 주지 않기 위해).
 /// 카메라가 움직인 뒤(LateUpdate)에 Tick을 불러야 흔들리지 않는다.
 /// </summary>
@@ -19,7 +19,7 @@ public class NCOverhead
     private static readonly Vector2 ThinBarSize = new Vector2(150f, 10f);
     private const float OverlayY = 44f;   // 프리팹 중심(=체력바 중심, 높이 35). 탄창 패널은 그 위에 있다
     private const float ReloadY = 17f;    // 체력바 바로 아래
-    private const float DashY = 5f;
+    private const float DashIconGap = 30f; // 체력바 왼쪽 끝에서 대쉬 아이콘 중심까지
 
     private readonly int _slot;
     private readonly RectTransform _canvas;
@@ -29,8 +29,7 @@ public class NCOverhead
     private readonly Color _ammoColor;
     private readonly Image _reloadFill;
     private readonly RectTransform _reloadBar;
-    private readonly Image _dashFill;
-    private readonly RectTransform _dashBar;
+    private readonly NCDashIcon _dashIcon;
 
     // 값이 바뀔 때만 글자를 새로 만든다.
     private int _shownAmmo = int.MinValue;
@@ -57,9 +56,24 @@ public class NCOverhead
         _reloadFill = NCUiKit.NewBar("Reload", _root, NCStyle.Text, out _reloadBar);
         NCUiKit.Place(_reloadBar, new Vector2(0.5f, 0.5f), new Vector2(0f, ReloadY), ThinBarSize);
 
-        // 대쉬 대기(대기 중에만)
-        _dashFill = NCUiKit.NewBar("Dash", _root, NCStyle.Success, out _dashBar);
-        NCUiKit.Place(_dashBar, new Vector2(0.5f, 0.5f), new Vector2(0f, DashY), ThinBarSize);
+        // 대쉬 아이콘: 체력바 왼쪽 끝 바로 옆(내 캐릭터만, 항상 표시)
+        _dashIcon = new NCDashIcon(_root, DashIconPosition());
+    }
+
+    /// <summary>체력바 왼쪽 끝에서 DashIconGap만큼 떨어진 곳(체력바 세로 가운데). 프리팹이 없으면 기본 위치.</summary>
+    private Vector2 DashIconPosition()
+    {
+        RectTransform hp = _view != null && _view.HpBar != null ? (RectTransform)_view.HpBar.transform : null;
+        if (hp == null)
+        {
+            return new Vector2(-ThinBarSize.x * 0.5f - DashIconGap, OverlayY);
+        }
+
+        Vector3[] corners = new Vector3[4];
+        hp.GetWorldCorners(corners); // 0 왼쪽 아래, 1 왼쪽 위
+        Vector2 bottomLeft = _root.InverseTransformPoint(corners[0]);
+        Vector2 topLeft = _root.InverseTransformPoint(corners[1]);
+        return new Vector2(bottomLeft.x - DashIconGap, (bottomLeft.y + topLeft.y) * 0.5f);
     }
 
     public void Tick()
@@ -81,7 +95,7 @@ public class NCOverhead
             return;
         }
 
-        ShowDash(player, mine);
+        _dashIcon.Show(player, mine);
         ShowHealth(player.Health);
         ShowAmmo(player.Gun, mine);
     }
@@ -117,22 +131,6 @@ public class NCOverhead
         Vector3 to = point - eye;
         float distance = to.magnitude;
         return NCBulletSystem.WallDistance(eye, to / distance, distance, 0f) >= distance;
-    }
-
-    private void ShowDash(NCPlayer player, bool mine)
-    {
-        float ratio = player.DashReadyRatio;
-        bool waiting = mine && ratio < 1f;
-
-        if (_dashBar.gameObject.activeSelf != waiting)
-        {
-            _dashBar.gameObject.SetActive(waiting);
-        }
-
-        if (waiting)
-        {
-            NCUiKit.SetBar(_dashFill, ratio);
-        }
     }
 
     private void ShowHealth(NCHealth health)

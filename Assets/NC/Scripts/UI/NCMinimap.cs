@@ -6,13 +6,18 @@ using UnityEngine.UI;
 /// <summary>
 /// 미니맵(오른쪽 상단, 위 = 북쪽). 맵 윤곽 위에 유령 캠프·내 위치만 표시한다.
 /// 상대 위치와 점령 상태·범위는 표시하지 않는다(점령 상태는 HUD 상태 줄과 바닥 원이 보여 준다).
+/// 화면을 가리지 않게 평소엔 숨기고 Tab을 누르고 있는 동안만 화면 중앙에 크게 보인다(2026-12-07). 계산은 늘 해 두어 누르는 즉시 최신 상태가 나온다.
+/// 안쪽 배치는 기준 크기(MaxWidth×MaxHeight)로 계산하고 패널 전체를 ShownScale배로 키운다(칸·글자 비율 유지, TMP라 선명).
 /// </summary>
 public class NCMinimap
 {
     private const float MaxWidth = 380f;
     private const float MaxHeight = 230f;
+    private const float ShownScale = 2.4f; // 화면에 보이는 배율(지도 약 912×552)
+    private const UnityEngine.InputSystem.Key ShowKey = UnityEngine.InputSystem.Key.Tab; // 누르고 있는 동안 표시
 
     private readonly RectTransform _panel;
+    private readonly CanvasGroup _group;
     private readonly RectTransform _content;
     private readonly RawImage _map;
     private readonly List<CampMark> _camps = new List<CampMark>();
@@ -24,8 +29,17 @@ public class NCMinimap
     public NCMinimap(RectTransform root)
     {
         _panel = NCUiKit.NewPanel("Minimap", root, deep: true);
-        NCUiKit.Place(_panel, new Vector2(1f, 1f), new Vector2(-NCStyle.Margin, -NCStyle.Margin), new Vector2(MaxWidth + 16f, MaxHeight + 16f));
+        NCUiKit.Place(_panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(MaxWidth + 16f, MaxHeight + 16f));
+        _panel.pivot = new Vector2(0.5f, 0.5f);
+        _panel.localScale = Vector3.one * ShownScale;
+        Image back = _panel.GetComponent<Image>();
+        Color opaque = back.color;
+        opaque.a = 1f; // 화면 중앙에 크게 띄울 때 뒤의 머리 위 표시·화살표가 비치지 않게
+        back.color = opaque;
         _panel.Find("Frame").GetComponent<Image>().color = NCStyle.Brass;
+        _group = _panel.gameObject.AddComponent<CanvasGroup>();
+        _group.alpha = 0f;
+        _group.blocksRaycasts = false;
 
         _content = NCUiKit.NewRect("Content", _panel);
         NCUiKit.Place(_content, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(MaxWidth, MaxHeight));
@@ -34,7 +48,7 @@ public class NCMinimap
         mapObject.transform.SetParent(_content, false);
         _map = mapObject.AddComponent<RawImage>();
         _map.raycastTarget = false;
-        _map.color = new Color(1f, 0.92f, 0.82f, 0.9f);
+        _map.color = new Color(1f, 0.92f, 0.82f, 1f); // 불투명: 화면 중앙에 크게 띄울 때 뒤의 표시가 비치지 않게
         NCUiKit.Stretch(_map.rectTransform);
     }
 
@@ -84,6 +98,10 @@ public class NCMinimap
 
     public void Tick(NCPlayer me, NCSession session)
     {
+        UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
+        bool show = keyboard != null && keyboard[ShowKey].isPressed && NCUi.InputBlocked == false;
+        _group.alpha = show ? 1f : 0f;
+
         TryInit(session);
         if (_ready == false)
         {
