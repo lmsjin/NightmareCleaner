@@ -38,7 +38,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2156279611302235276, guid: a063fab8218e8624e90e9f385165b3c3, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2688368047204873913, guid: a063fab8218e8624e90e9f385165b3c3, type: 3}
+      propertyPath: m_PreserveAspect
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2989233388964410281, guid: a063fab8218e8624e90e9f385165b3c3, type: 3}
+      propertyPath: m_PreserveAspect
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3445037983872403387, guid: a063fab8218e8624e90e9f385165b3c3, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -273,6 +281,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &5794540121118186762 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2688368047204873913, guid: a063fab8218e8624e90e9f385165b3c3, type: 3}
+  m_PrefabInstance: {fileID: 8441249785764621235}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &6086620585934721971 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2404168865630107648, guid: a063fab8218e8624e90e9f385165b3c3, type: 3}
@@ -315,6 +334,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &6655955319423916058 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2989233388964410281, guid: a063fab8218e8624e90e9f385165b3c3, type: 3}
+  m_PrefabInstance: {fileID: 8441249785764621235}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!114 &6983376891787448097 stripped
@@ -386,6 +416,15 @@ MonoBehaviour:
   _hitRate:
   - {fileID: 7312180119963185727}
   - {fileID: 7569703403999024860}
+  _playerImage:
+  - {fileID: 6655955319423916058}
+  - {fileID: 5794540121118186762}
+  _winSprite:
+  - {fileID: 21300000, guid: 1588d89891eb29646973b3e95c98b4dc, type: 3}
+  - {fileID: 21300000, guid: 13784f87071def24e959e43dea435cff, type: 3}
+  _lossSprite:
+  - {fileID: -588905646, guid: 95856426ea6438840be220206112dbe8, type: 3}
+  - {fileID: -1571901346, guid: a85875560d3d9fe4fb7fe4262bb98b1b, type: 3}
 --- !u!114 &7569703403999024860 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2029340947748945263, guid: a063fab8218e8624e90e9f385165b3c3, type: 3}

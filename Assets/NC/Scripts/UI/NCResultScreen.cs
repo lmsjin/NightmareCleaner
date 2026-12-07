@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 결과 화면. 아트 프리팹 UI_Result(Resources/UI/Scenes)에 값만 채운다.
@@ -70,6 +71,7 @@ public class NCResultScreen
             string dominance = DominanceLabel(session, slot, precise);
 
             Set(_view.PlayerIndex, slot, $"{slot + 1}P" + (mine ? "<size=60%> (나)</size>" : ""));
+            SetPortrait(slot, draw == false && slot != session.WinnerSlot);
             Set(_view.CapturePercent, slot, dominance);
             Set(_view.ControlRate, slot, dominance);
             Set(_view.Kills, slot, session.Kills[slot].ToString());
@@ -110,6 +112,20 @@ public class NCResultScreen
 
         string reason = cause == NCEndCause.Dominance ? "지배율 100%" : "시간 종료 · 지배율 우세";
         return win ? $"새로운 저택의 주인이 되었습니다 ({reason})" : $"저택을 빼앗겼습니다 ({reason})";
+    }
+
+    /// <summary>카드 캐릭터 그림: 진 슬롯은 Loss, 이긴 슬롯·무승부는 Win.</summary>
+    private void SetPortrait(int slot, bool lost)
+    {
+        Image[] images = _view.PlayerImage;
+        Sprite[] sprites = lost ? _view.LossSprite : _view.WinSprite;
+        if (images == null || slot >= images.Length || images[slot] == null
+            || sprites == null || slot >= sprites.Length || sprites[slot] == null)
+        {
+            return;
+        }
+
+        images[slot].sprite = sprites[slot];
     }
 
     private static void Set(TMPro.TextMeshProUGUI[] texts, int slot, string value)
