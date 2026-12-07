@@ -39,6 +39,14 @@ public class NCEntryView : MonoBehaviour
     [Tooltip("효과 칸 (Effect_panel) — 최대 체력·이동속도 보상이 생기면 연결")]
     [SerializeField] private GameObject _effectPanel;
 
+    [Header("사망·유령 이벤트 패널 (원본 Source_file/Panel, 평소 꺼 둠)")]
+    [Tooltip("사망 패널 (DeathPanel) — 쓰러져 있는 동안")]
+    [SerializeField] private NCDeathPanelView _deathPanel;
+    [Tooltip("유령 예고 패널 (GhostWarningPanel) — 예고 중")]
+    [SerializeField] private NCGhostWarningPanelView _ghostWarningPanel;
+    [Tooltip("유령 등장 패널 (GhostSpawnPanel) — 무리가 남아 있는 동안")]
+    [SerializeField] private NCGhostSpawnPanelView _ghostSpawnPanel;
+
     public TextMeshProUGUI TimeLabel => _timeLabel;
     public TextMeshProUGUI TimeText => _timeText;
     public TextMeshProUGUI DominanceText(int slot) => slot == 0 ? _dominanceText1P : _dominanceText2P;
@@ -46,6 +54,9 @@ public class NCEntryView : MonoBehaviour
     public GameObject Controls => _controls;
     public GameObject AmmoPanel => _ammoPanel;
     public GameObject EffectPanel => _effectPanel;
+    public NCDeathPanelView DeathPanel => _deathPanel;
+    public NCGhostWarningPanelView GhostWarningPanel => _ghostWarningPanel;
+    public NCGhostSpawnPanelView GhostSpawnPanel => _ghostSpawnPanel;
 
     // 에디터에서 컴포넌트를 붙이거나 ⋮ > Reset 을 누르면 실행된다(빌드에서는 호출되지 않음).
     private void Reset() => Fill(true);
@@ -67,6 +78,10 @@ public class NCEntryView : MonoBehaviour
 
         SetObject(ref _ammoPanel, "Bullet_panel", overwrite);
         SetObject(ref _effectPanel, "Effect_panel", overwrite);
+
+        Set(ref _deathPanel, "DeathPanel", overwrite);
+        Set(ref _ghostWarningPanel, "GhostWarningPanel", overwrite);
+        Set(ref _ghostSpawnPanel, "GhostSpawnPanel", overwrite);
     }
 
     private void Set<T>(ref T field, string path, bool overwrite) where T : Component

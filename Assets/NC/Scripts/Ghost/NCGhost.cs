@@ -76,6 +76,7 @@ public class NCGhost : NetworkBehaviour
     private bool _moving;
 
     public float HpRatio => Mathf.Clamp01(Hp / Stats.hp);
+    public float MaxHp => Stats.hp;
 
     /// <summary>체력바를 띄울 높이(발에서부터, 몸의 흔들림은 무시).</summary>
     public float TopHeight => 0.9f * Mathf.Max(1f, Stats.bodyScale) + 0.9f * Stats.bodyScale + 0.35f;

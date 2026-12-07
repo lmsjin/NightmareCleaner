@@ -477,7 +477,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC9C0\uBC30\uC728\n\uCC98\uCE58\n\uC0AC\uB9DD\n유령 소탕\n\uC810\uB839\uC9C0
+  m_text: "\uC9C0\uBC30\uC728\n\uCC98\uCE58\n\uC0AC\uB9DD\n\uC720\uB839 \uC18C\uD0D5\n\uC810\uB839\uC9C0
     \uCCB4\uB958\n\uBA85\uC911\uB960\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ed60e6f3f6ce29d4bbb18c579e0ade6d, type: 2}

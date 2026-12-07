@@ -40,9 +40,7 @@ public class NCHud
     private bool _showControls;                     // H로 켜고 끈다(경기 중)
 
     private readonly TextMeshProUGUI _countdown;
-    private readonly GameObject _respawnPanel;
-    private readonly TextMeshProUGUI _respawnText;
-    private readonly Image _respawnFill;
+    private readonly NCDeathPanelView _deathPanel; // 아트 프리팹(UI_Entry 안의 DeathPanel). 없으면 null
     private readonly Image _deathVignette;
     private readonly GameObject _protectPanel;
 
@@ -108,13 +106,13 @@ public class NCHud
         _zoneText = NCUiKit.NewText("ZoneText", _timeText.transform.parent, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
         NCUiKit.Place(_zoneText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(320f, 36f));
         // 유령 이벤트 배너는 시간 칸이 든 아트 패널(축소됨)이 아니라 HUD 루트 기준으로 둔다
-        _ghostAlert = new NCGhostEventAlert(root);
+        _ghostAlert = new NCGhostEventAlert(root, _view.GhostWarningPanel, _view.GhostSpawnPanel);
         _dominanceA = new DominanceBar(_view, 0);
         _dominanceB = new DominanceBar(_view, 1);
 
         // 알림
         RectTransform message = NCUiKit.NewPanel("Message", root, deep: true);
-        NCUiKit.Place(message, new Vector2(0.5f, 1f), new Vector2(0f, -212f), new Vector2(520f, 60f)); // 유령 배너(-138, 높이 82) 바로 아래. 더 내리면 머리 위 탄창 숫자를 가린다
+        NCUiKit.Place(message, new Vector2(0.5f, 1f), new Vector2(0f, -312f), new Vector2(520f, 60f)); // 유령 예고 패널(UI_Entry, 아래 끝 약 -266) 바로 아래. 더 내리면 머리 위 탄창 숫자를 가린다
         _messageAccent = message.Find("Frame").GetComponent<Image>();
         _messageText = NCUiKit.NewText("Text", message, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
         NCUiKit.Stretch(_messageText.rectTransform);
@@ -133,15 +131,12 @@ public class NCHud
         _countdown = NCUiKit.NewText("Countdown", root, "", 180f, NCStyle.Text, style: FontStyles.Bold);
         NCUiKit.Place(_countdown.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(400f, 220f));
 
-        // 부활 대기
-        RectTransform respawn = NCUiKit.NewPanel("Respawn", root, deep: true);
-        NCUiKit.Place(respawn, new Vector2(0.5f, 0f), new Vector2(0f, 200f), new Vector2(460f, 92f));
-        respawn.Find("Frame").GetComponent<Image>().color = NCStyle.Danger;
-        _respawnText = NCUiKit.NewText("Text", respawn, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
-        NCUiKit.Place(_respawnText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(440f, 36f));
-        _respawnFill = NCUiKit.NewBar("Bar", respawn, NCStyle.Success, out RectTransform respawnBar);
-        NCUiKit.Place(respawnBar, new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(400f, 16f));
-        _respawnPanel = respawn.gameObject;
+        // 사망(부활 대기): 아트 패널. 켜질 때 Animator가 등장 연출을 재생한다.
+        _deathPanel = _view.DeathPanel;
+        if (_deathPanel != null)
+        {
+            _deathPanel.gameObject.SetActive(false);
+        }
 
         // 보호
         RectTransform protect = NCUiKit.NewPanel("Protect", root, deep: true);
@@ -254,30 +249,26 @@ public class NCHud
         bool playing = ready && session.IsPlaying;
         bool down = meReady && playing && me.Health.IsDown;
         _deathVignette.enabled = down;
-        _respawnPanel.SetActive(down);
+        if (_deathPanel != null && _deathPanel.gameObject.activeSelf != down)
+        {
+            _deathPanel.gameObject.SetActive(down);
+        }
+
         _protectPanel.SetActive(meReady && playing && me.Health.IsProtected);
 
-        // 부활 대기·보호 패널이 조작 안내와 같은 높이라, 그동안은 조작 안내를 잠시 숨긴다(H 설정은 유지).
-        if (_respawnPanel.activeSelf || _protectPanel.activeSelf)
+        // 사망·보호 패널이 조작 안내와 같은 높이라, 그동안은 조작 안내를 잠시 숨긴다(H 설정은 유지).
+        if (down || _protectPanel.activeSelf)
         {
             _view.Controls.SetActive(false);
         }
 
-        if (meReady)
+        if (down && _deathPanel != null && _deathPanel.Countdown != null)
         {
-            if (down)
+            int seconds = Mathf.CeilToInt(me.Health.RespawnRemaining);
+            if (seconds != _shownRespawn)
             {
-                float remaining = me.Health.RespawnRemaining;
-                int seconds = Mathf.CeilToInt(remaining);
-                bool spectating = NCCameraRig.IsSpectating;
-                int key = seconds * 2 + (spectating ? 1 : 0);
-                if (key != _shownRespawn)
-                {
-                    _shownRespawn = key;
-                    _respawnText.text = spectating ? $"{seconds}초 후 부활 · 상대 관전 중" : $"{seconds}초 후 부활";
-                }
-
-                NCUiKit.SetBar(_respawnFill, 1f - remaining / NCBalance.Get.respawnSeconds);
+                _shownRespawn = seconds;
+                _deathPanel.Countdown.text = seconds.ToString();
             }
         }
 
@@ -422,11 +413,11 @@ public class NCHud
 
             bool active = camp.IsActive;
             bool wasActive = _seenActive.TryGetValue(camp, out bool was) && was;
-            if (playing && _wasPlaying && active && wasActive == false && _seenActive.ContainsKey(camp))
+            // 유령 이벤트 모드의 등장은 GhostSpawnPanel(NCGhostEventAlert)이 알린다.
+            if (playing && _wasPlaying && active && wasActive == false && _seenActive.ContainsKey(camp)
+                && NCBalance.Get.ghostEventMode == false)
             {
-                ShowMessage(NCBalance.Get.ghostEventMode
-                    ? $"{camp.Label} 방에 유령 무리 등장"
-                    : $"유령 등장 · {GhostLabel(camp.Type)}", NCStyle.GhostTelegraph);
+                ShowMessage($"유령 등장 · {GhostLabel(camp.Type)}", NCStyle.GhostTelegraph);
             }
 
             // 유령 이벤트: 무리를 다 잡으면(다음 등장으로 사라진 것이 아니면) 이번 무리에서 얻은 지배율을 알린다.
@@ -444,7 +435,7 @@ public class NCHud
             _seenActive[camp] = active;
         }
 
-        _ghostAlert.Tick(session, playing); // 예고·등장 배너(예고 팝업은 배너가 대신한다)
+        _ghostAlert.Tick(session, playing); // 예고·등장 패널(UI_Entry 안의 아트 패널)
         _wasPlaying = playing;
     }
 

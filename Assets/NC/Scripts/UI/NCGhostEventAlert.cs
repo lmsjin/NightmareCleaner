@@ -4,25 +4,17 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 유령 이벤트 알림(내 화면만, 네트워크 값만 읽는다).
-///  - 배너: 시간 칸 아래 어두운 상자. 예고 중 "유령 예고 · 북동 방 · 12초" / 등장 중 "북동 방 · 탱커 1마리".
+///  - 패널: UI_Entry 안의 아트 패널. 예고 중 GhostWarningPanel("북동 방 | 12초", "탱커 1마리, 처치마다 지배율 +18%"),
+///    무리가 남아 있는 동안 GhostSpawnPanel("북동 방에 유령 무리 등장 · 남은 1마리"). 켜질 때·테두리 깜빡임은 프리팹 Animator가 한다.
 ///  - 방향 표식: 내 캐릭터 둘레에서 이벤트 방 쪽을 가리키는 화살표와 방 이름·거리,
 ///    방이 화면에 충분히 보이면 그 방 위에 ▼ 표식, 그 방 안에 들어와 있으면 숨긴다. 카메라가 움직인 뒤(LateTick) 옮긴다.
 /// NCHud가 만들고 Tick·LateTick을 부른다.
 /// </summary>
 public class NCGhostEventAlert
 {
-    // 배치·연출 상수(판정과 무관)
-    private const float BannerY = -138f;
-    private static readonly Vector2 BannerSize = new Vector2(640f, 82f);
-    private const float TitleSize = 30f;
-    private const float DetailSize = 20f;
-    private const float PulseSpeed = 1.6f;        // 예고 중 테두리 맥박(초당)
-    private const float UrgentPulseSpeed = 4.5f;  // 남은 시간이 적을 때
-    private const float UrgentSeconds = 5f;
-    private const float PopScale = 1.12f;         // 예고·등장 순간 잠깐 커지는 정도
-    private const float PopSeconds = 0.35f;
+    // 방향 표식 배치 상수(판정과 무관)
     // 방향 표식은 화면 가장자리가 아니라 내 캐릭터 둘레(가로로 긴 타원, 캔버스 단위)를 돈다.
-    // 가장자리에 붙이면 지배율 바·배너·미니맵·과충전 아이콘과 겹쳐서다. 반지름은 위쪽 배너(가운데에서 약 320)에 닿지 않게.
+    // 가장자리에 붙이면 지배율 바·예고 패널·미니맵과 겹쳐서다.
     private const float OrbitRadiusX = 300f;      // 가로는 넓게: 대각선일 때 머리 위 체력·탄창 표시와 겹치지 않게
     private const float OrbitRadiusY = 230f;
     private const float ViewInset = 90f;          // 방 중심이 화면 가장자리에서 이만큼 안쪽에 보이면 방 위에 ▼ 표식
@@ -35,38 +27,28 @@ public class NCGhostEventAlert
     private const float OutlineWidth = 0.25f;
 
     private readonly RectTransform _canvas;
-    private readonly RectTransform _banner;
-    private readonly Image _bannerFrame;
-    private readonly TextMeshProUGUI _title;
-    private readonly TextMeshProUGUI _detail;
+    private readonly NCGhostWarningPanelView _warningPanel; // 없으면 null(패널 없이 방향 표식만)
+    private readonly NCGhostSpawnPanelView _spawnPanel;
     private readonly RectTransform _pointer;
     private readonly RectTransform _arrow;
     private readonly TextMeshProUGUI _pointerText;
 
     private NCGhostCamp _camp;          // 지금 알리는 캠프(없으면 숨김)
-    private bool _warning;              // 예고 중인지(아니면 등장 중)
-    private float _remaining;
-    private string _shownTitle = "";
-    private string _shownDetail = "";
     private string _shownPointer = "";
-    private int _seenKey = -1;          // 예고·등장 순간을 한 번만 알리기 위한 (단계·캠프)
-    private float _popUntil;
+    private int _seenKey = -1;          // 예고 순간을 한 번만 알리기 위한 (단계·캠프)
 
-    public NCGhostEventAlert(RectTransform canvas)
+    // 값이 바뀔 때만 글자를 새로 넣는다.
+    private int _shownWarningKey = -1;
+    private int _shownSeconds = -1;
+    private int _shownSpawnKey = -1;
+
+    public NCGhostEventAlert(RectTransform canvas, NCGhostWarningPanelView warningPanel, NCGhostSpawnPanelView spawnPanel)
     {
         _canvas = canvas;
-
-        // 배너
-        _banner = NCUiKit.NewPanel("GhostEventBanner", canvas, deep: true);
-        NCUiKit.Place(_banner, new Vector2(0.5f, 1f), new Vector2(0f, BannerY), BannerSize);
-        _bannerFrame = _banner.Find("Frame").GetComponent<Image>();
-        Image accent = NCUiKit.NewImage("Accent", _banner, NCUiKit.RoundSprite, NCStyle.GhostTelegraph);
-        NCUiKit.Place(accent.rectTransform, new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(8f, BannerSize.y - 22f));
-        _title = NCUiKit.NewText("Title", _banner, "", TitleSize, NCStyle.Text, style: FontStyles.Bold);
-        NCUiKit.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(8f, -8f), new Vector2(BannerSize.x - 48f, 38f));
-        _detail = NCUiKit.NewText("Detail", _banner, "", DetailSize, NCStyle.GhostTelegraph, style: FontStyles.Bold);
-        NCUiKit.Place(_detail.rectTransform, new Vector2(0.5f, 0f), new Vector2(8f, 8f), new Vector2(BannerSize.x - 48f, 28f));
-        _banner.gameObject.SetActive(false);
+        _warningPanel = warningPanel;
+        _spawnPanel = spawnPanel;
+        SetActive(_warningPanel, false);
+        SetActive(_spawnPanel, false);
 
         // 방향 표식(어두운 원 + 빨간 화살표 + 방 이름·거리)
         _pointer = NCUiKit.NewRect("GhostEventPointer", canvas);
@@ -101,50 +83,86 @@ public class NCGhostEventAlert
         }
 
         NCGhostCamp camp = playing && NCBalance.Get.ghostEventMode ? session.EventCampObject : null;
-        string title = "";
-        string detail = "";
-
-        if (camp != null && session.EventPhase == NCEventPhase.Warning)
+        bool warning = camp != null && session.EventPhase == NCEventPhase.Warning;
+        bool active = camp != null && session.EventPhase == NCEventPhase.Active && camp.IsActive;
+        if (warning || active)
         {
             _camp = camp;
-            _warning = true;
-            _remaining = session.EventRemaining;
-            int seconds = Mathf.CeilToInt(_remaining);
-            int count = NCBalance.Get.GetGhost(camp.Type).count;
-            title = $"유령 예고 · {camp.Label} 방 · {seconds}초";
-            detail = $"{NCHud.GhostLabel(camp.Type)} {count}마리 · 처치마다 +{camp.PointsPerKill:0.#}%";
-            Announce(1000 + session.EventCamp, playSound: true);
-        }
-        else if (camp != null && session.EventPhase == NCEventPhase.Active && camp.IsActive)
-        {
-            _camp = camp;
-            _warning = false;
-            title = $"{camp.Label} 방 · {NCHud.GhostLabel(camp.Type)} {camp.AliveCount}마리";
-            detail = $"처치마다 +{camp.PointsPerKill:0.#}% · 점령지 밖에서";
-            Announce(2000 + session.EventCamp, playSound: false);
         }
 
-        _banner.gameObject.SetActive(_camp != null);
-        if (_camp == null)
+        SetActive(_warningPanel, warning);
+        SetActive(_spawnPanel, active);
+
+        if (warning)
+        {
+            ShowWarning(session, camp);
+            Announce(1000 + session.EventCamp);
+        }
+        else if (active)
+        {
+            ShowSpawn(session, camp);
+        }
+    }
+
+    private void ShowWarning(NCSession session, NCGhostCamp camp)
+    {
+        if (_warningPanel == null)
         {
             return;
         }
 
-        SetText(_title, ref _shownTitle, title);
-        SetText(_detail, ref _shownDetail, detail);
-
-        // 테두리 맥박(예고 중, 끝이 가까우면 빠르게). 글자는 투명하게 하지 않는다.
-        Color frame = NCStyle.GhostTelegraph;
-        if (_warning)
+        int seconds = Mathf.CeilToInt(session.EventRemaining);
+        if (seconds != _shownSeconds && _warningPanel.Countdown != null)
         {
-            float speed = _remaining <= UrgentSeconds ? UrgentPulseSpeed : PulseSpeed;
-            frame.a = 0.35f + 0.65f * Mathf.PingPong(Time.time * speed, 1f);
+            _shownSeconds = seconds;
+            _warningPanel.Countdown.text = seconds.ToString();
         }
 
-        _bannerFrame.color = frame;
+        int key = session.EventCamp * 8 + (int)camp.Type;
+        if (key == _shownWarningKey)
+        {
+            return;
+        }
 
-        float pop = Time.time < _popUntil ? Mathf.Lerp(1f, PopScale, (_popUntil - Time.time) / PopSeconds) : 1f;
-        _banner.localScale = Vector3.one * pop;
+        _shownWarningKey = key;
+        SetText(_warningPanel.Location, camp.Label + " 방");
+        SetText(_warningPanel.GhostType, NCHud.GhostLabel(camp.Type) + " ");
+        SetText(_warningPanel.GhostCount, NCBalance.Get.GetGhost(camp.Type).count.ToString());
+        SetText(_warningPanel.DominanceBonus, camp.PointsPerKill.ToString("0.#"));
+    }
+
+    private void ShowSpawn(NCSession session, NCGhostCamp camp)
+    {
+        if (_spawnPanel == null)
+        {
+            return;
+        }
+
+        int key = (session.EventCamp * 8 + (int)camp.Type) * 100 + camp.AliveCount;
+        if (key == _shownSpawnKey)
+        {
+            return;
+        }
+
+        _shownSpawnKey = key;
+        SetText(_spawnPanel.Location, camp.Label + " 방");
+        SetText(_spawnPanel.Message, $"에 유령 무리 등장 · 남은 {camp.AliveCount}마리");
+    }
+
+    private static void SetActive(Component panel, bool active)
+    {
+        if (panel != null && panel.gameObject.activeSelf != active)
+        {
+            panel.gameObject.SetActive(active);
+        }
+    }
+
+    private static void SetText(TextMeshProUGUI target, string text)
+    {
+        if (target != null)
+        {
+            target.text = text;
+        }
     }
 
     /// <summary>카메라가 움직인 뒤 방향 표식을 옮긴다.</summary>
@@ -215,7 +233,8 @@ public class NCGhostEventAlert
         return front;
     }
 
-    private void Announce(int key, bool playSound)
+    /// <summary>예고 순간에 한 번 소리를 낸다.</summary>
+    private void Announce(int key)
     {
         if (key == _seenKey)
         {
@@ -223,11 +242,7 @@ public class NCGhostEventAlert
         }
 
         _seenKey = key;
-        _popUntil = Time.time + PopSeconds;
-        if (playSound)
-        {
-            NCUi.PlaySound(NCSound.Tick);
-        }
+        NCUi.PlaySound(NCSound.Tick);
     }
 
     private static Sprite _triangle;
