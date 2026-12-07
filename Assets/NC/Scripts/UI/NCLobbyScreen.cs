@@ -16,7 +16,9 @@ public class NCLobbyScreen
     private readonly NCConfirmPopup _confirm;
     private readonly TextMeshProUGUI _code;
     private readonly TextMeshProUGUI _copied;
-    private readonly SlotCard[] _cards = new SlotCard[2];
+    private readonly SlotCard[] _cards = new SlotCard[2]; // 각 팀 첫 사람(슬롯 0·1)
+    private readonly TextMeshProUGUI _teamLine;            // 2:2 임시: 3P·4P 상태 한 줄(4인 카드 아트는 2단계)
+    private string _shownTeamLine;
     private readonly TextMeshProUGUI _status;
     private readonly Button _ready;
     private readonly TextMeshProUGUI _readyLabel;
@@ -65,6 +67,13 @@ public class NCLobbyScreen
         _start = view.StartButton;
         _cards[0] = new SlotCard(0, view.Slot1P, view.ReadySprite, view.NotReadySprite);
         _cards[1] = new SlotCard(1, view.Slot2P, view.ReadySprite, view.NotReadySprite);
+        if (_status != null)
+        {
+            _teamLine = NCUiKit.NewText("TeamLine", _status.transform, "", 20f, NCStyle.Text);
+            _teamLine.rectTransform.anchoredPosition = new Vector2(0f, 30f); // 상태 문구 위(아래는 버튼)
+            _teamLine.gameObject.SetActive(false);
+        }
+
         // 아직 프리팹에 없는 요소 — null이면 Tick에서 건너뛴다
         // _copied("코드를 복사했습니다"), _waitHost("호스트가 시작합니다"), _leftBanner("동료가 나갔습니다")
 
@@ -118,6 +127,8 @@ public class NCLobbyScreen
             _cards[slot].Show(NCPlayer.FindBySlot(slot), me);
         }
 
+        TickTeamLine(me);
+
         int count = NCPlayer.All.Count;
         int ready = 0;
         foreach (NCPlayer player in NCPlayer.All)
@@ -143,6 +154,35 @@ public class NCLobbyScreen
         _start.gameObject.SetActive(isHost);
         _start.interactable = isHost && session.CanStart && Time.time >= _startLockedUntil;
         if (_waitHost != null) _waitHost.gameObject.SetActive(isHost == false);
+    }
+
+    /// <summary>2:2면 카드에 없는 3P·4P(각 팀 두 번째) 상태를 카드 아래 한 줄로 보여 준다.</summary>
+    private void TickTeamLine(NCPlayer me)
+    {
+        if (_teamLine == null)
+        {
+            return;
+        }
+
+        string line = "";
+        if (NCBalance.Get.teamSize > 1)
+        {
+            for (int slot = 2; slot < NCBalance.Get.MaxPlayers; slot++)
+            {
+                NCPlayer player = NCPlayer.FindBySlot(slot);
+                bool joined = player != null && player.Object != null && player.Object.IsValid;
+                string state = joined == false ? "참가 대기" : (player.Ready ? "준비 완료" : "준비 중");
+                string mine = joined && player == me ? " (나)" : "";
+                line += (line.Length > 0 ? "   ·   " : "") + $"{slot + 1}P({NCStyle.TeamName(NCPlayer.TeamOf(slot))}){mine} {state}";
+            }
+        }
+
+        if (line != _shownTeamLine)
+        {
+            _shownTeamLine = line;
+            _teamLine.text = line;
+            _teamLine.gameObject.SetActive(line.Length > 0);
+        }
     }
 
     private static void ToggleReady()

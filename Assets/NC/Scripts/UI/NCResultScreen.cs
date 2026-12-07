@@ -55,8 +55,8 @@ public class NCResultScreen
 
         _shown = true;
         NCPlayer me = NCPlayer.Local;
-        bool draw = session.WinnerSlot < 0;
-        bool win = draw == false && me != null && me.Slot == session.WinnerSlot;
+        bool draw = session.WinnerTeam < 0;
+        bool win = draw == false && me != null && me.Team == session.WinnerTeam;
         Color tone = draw ? NCStyle.Brass : (win ? NCStyle.Success : NCStyle.Danger);
 
         _view.Title.text = draw ? "무승부" : (win ? "승리" : "패배");
@@ -65,21 +65,35 @@ public class NCResultScreen
 
         // 시간 종료는 소수 차이로도 승부가 나므로 자세히 보여 준다.
         bool precise = session.Cause == NCEndCause.TimeUp || session.Cause == NCEndCause.Draw;
-        for (int slot = 0; slot < 2; slot++)
+        // 카드 2장 = 팀 2개. 1:1이면 팀 = 슬롯이라 개인 기록 그대로, 2:2면 팀원 합계(지배율은 팀 값).
+        int maxPlayers = NCBalance.Get.MaxPlayers;
+        for (int team = 0; team < 2; team++)
         {
-            bool mine = me != null && me.Slot == slot;
-            string dominance = DominanceLabel(session, slot, precise);
+            int kills = 0, deaths = 0, clears = 0, shots = 0, hits = 0;
+            float zone = 0f;
+            for (int slot = team; slot < maxPlayers; slot += 2)
+            {
+                kills += session.Kills[slot];
+                deaths += session.Deaths[slot];
+                clears += session.GhostClears[slot];
+                shots += session.Shots[slot];
+                hits += session.Hits[slot];
+                zone += session.ZoneSeconds[slot];
+            }
 
-            Set(_view.PlayerIndex, slot, $"{slot + 1}P" + (mine ? "<size=60%> (나)</size>" : ""));
-            SetPortrait(slot, draw == false && slot != session.WinnerSlot);
-            Set(_view.CapturePercent, slot, dominance);
-            Set(_view.ControlRate, slot, dominance);
-            Set(_view.Kills, slot, session.Kills[slot].ToString());
-            Set(_view.Deaths, slot, session.Deaths[slot].ToString());
-            Set(_view.GhostKills, slot, session.GhostClears[slot].ToString());
-            Set(_view.ZoneTime, slot, NCMath.FormatClock(Mathf.Floor(session.ZoneSeconds[slot])));
-            Set(_view.HitRate, slot, session.Shots[slot] > 0
-                ? $"{Mathf.FloorToInt(100f * session.Hits[slot] / session.Shots[slot])}%"
+            bool mine = me != null && me.Team == team;
+            string dominance = DominanceLabel(session, team, precise);
+
+            Set(_view.PlayerIndex, team, NCStyle.TeamName(team) + (mine ? "<size=60%> (나)</size>" : ""));
+            SetPortrait(team, draw == false && team != session.WinnerTeam);
+            Set(_view.CapturePercent, team, dominance);
+            Set(_view.ControlRate, team, dominance);
+            Set(_view.Kills, team, kills.ToString());
+            Set(_view.Deaths, team, deaths.ToString());
+            Set(_view.GhostKills, team, clears.ToString());
+            Set(_view.ZoneTime, team, NCMath.FormatClock(Mathf.Floor(zone)));
+            Set(_view.HitRate, team, shots > 0
+                ? $"{Mathf.FloorToInt(100f * hits / shots)}%"
                 : "-");
         }
 

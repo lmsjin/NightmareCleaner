@@ -37,17 +37,34 @@ public static class NCDummyBrain
         return input;
     }
 
+    /// <summary>
+    /// 가장 가까운 살아 있는 상대 팀 플레이어(허수아비 포함, 2:2에서 허수아비끼리도 싸운다).
+    /// 상대가 모두 쓰러져 있으면 가장 가까운 상대 팀(조준만 하고 쏘지는 않는다).
+    /// </summary>
     private static NCPlayer FindTarget(NCPlayer dummy)
     {
+        NCPlayer best = null;
+        float bestDistance = float.MaxValue;
+        bool bestAlive = false;
+
         foreach (NCPlayer player in NCPlayer.All)
         {
-            if (player != dummy && player.Object != null && player.Object.IsValid && player.IsDummy == false)
+            if (player == dummy || player.Object == null || player.Object.IsValid == false || player.IsAllyOf(dummy))
             {
-                return player;
+                continue;
+            }
+
+            bool alive = player.Health.IsDown == false;
+            float distance = NCMath.FlatDistance(player.transform.position, dummy.transform.position);
+            if ((alive && bestAlive == false) || (alive == bestAlive && distance < bestDistance))
+            {
+                best = player;
+                bestDistance = distance;
+                bestAlive = alive;
             }
         }
 
-        return null;
+        return best;
     }
 
     /// <summary>점령지 밖이면 중심, 안이면 중심 좌우 지점을 번갈아 목표로 삼는다.</summary>

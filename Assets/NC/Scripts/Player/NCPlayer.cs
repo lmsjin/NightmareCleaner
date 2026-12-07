@@ -44,7 +44,7 @@ public class NCPlayer : NetworkBehaviour
 
     [SerializeField] private Transform nozzle;
 
-    /// <summary>0 = 1P(파랑), 1 = 2P(노랑).</summary>
+    /// <summary>플레이어 번호 0~3(개인 기록 기준). 편은 Team(= Slot % 2).</summary>
     [Networked] public int Slot { get; set; }
 
     /// <summary>대기실 준비 상태(각자 요청, 호스트 확정).</summary>
@@ -69,7 +69,14 @@ public class NCPlayer : NetworkBehaviour
     public NCHealth Health { get; private set; }
     public NCGun Gun { get; private set; }
     public Vector3 MuzzlePosition => nozzle != null ? nozzle.position : transform.position + Vector3.up;
-    public Color SlotColor => NCStyle.SlotColor(Slot);
+    public Color SlotColor => NCStyle.TeamColor(Team);
+
+    /// <summary>팀 0 = 1팀(서쪽·파랑, 슬롯 0·2), 1 = 2팀(동쪽, 슬롯 1·3). 판정의 편은 이것으로 정한다.</summary>
+    public int Team => TeamOf(Slot);
+
+    public static int TeamOf(int slot) => slot & 1;
+
+    public bool IsAllyOf(NCPlayer other) => other != null && other.Team == Team;
 
     /// <summary>이동·사격 등 행동이 가능한지(다운·결과 화면이면 불가).</summary>
     public bool CanAct
@@ -357,10 +364,9 @@ public class NCPlayer : NetworkBehaviour
     {
         ServerResetDash();
 
-        Transform point = NCLauncher.Instance != null ? NCLauncher.Instance.GetEntrySpawn(Slot) : null;
-        if (point != null)
+        if (NCLauncher.Instance != null && NCLauncher.Instance.GetSpawnPose(Slot, out Vector3 position, out Quaternion rotation))
         {
-            _controller.Teleport(point.position, point.rotation);
+            _controller.Teleport(position, rotation);
             _controller.Velocity = Vector3.zero;
         }
     }

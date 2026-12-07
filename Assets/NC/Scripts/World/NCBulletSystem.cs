@@ -105,7 +105,7 @@ public class NCBulletSystem : NetworkBehaviour
 
             foreach (NCPlayer player in NCPlayer.All)
             {
-                if (player.Slot == bullet.Slot || player.Health.IsDown)
+                if (player.Team == NCPlayer.TeamOf(bullet.Slot) || player.Health.IsDown) // 본인·아군은 맞지 않는다
                 {
                     continue;
                 }

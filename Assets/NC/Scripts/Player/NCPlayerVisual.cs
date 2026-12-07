@@ -188,7 +188,7 @@ public class NCPlayerVisual : NetworkBehaviour
 
     private void UpdateTint(bool down)
     {
-        Color tint = _player.Slot == 0 ? slot1Tint : slot2Tint;
+        Color tint = _player.Team == 0 ? slot1Tint : slot2Tint;
         if (_flashTimer > 0f)
         {
             tint = NCStyle.Danger;

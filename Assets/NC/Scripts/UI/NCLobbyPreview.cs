@@ -84,7 +84,7 @@ public class NCLobbyPreview
 
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Material material = r.material; // 미리보기 전용 복제본
-            _colors[i] = r.name == "Torso" ? NCStyle.SlotColor(slot) : material.color;
+            _colors[i] = r.name == "Torso" ? NCStyle.TeamColor(NCPlayer.TeamOf(slot)) : material.color;
         }
 
         // 발밑 녹색 빛(준비 완료)

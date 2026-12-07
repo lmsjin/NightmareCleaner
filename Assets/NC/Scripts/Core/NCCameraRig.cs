@@ -207,14 +207,26 @@ public class NCCameraRig : MonoBehaviour
             return null;
         }
 
+        // 살아 있는 아군을 먼저, 없으면 상대(1:1이면 상대뿐).
+        NCPlayer fallback = null;
         foreach (NCPlayer player in NCPlayer.All)
         {
-            if (player != me && player.Object != null && player.Object.IsValid)
+            if (player == me || player.Object == null || player.Object.IsValid == false)
+            {
+                continue;
+            }
+
+            if (player.IsAllyOf(me) && player.Health.IsDown == false)
             {
                 return player;
             }
+
+            if (player.IsAllyOf(me) == false && fallback == null)
+            {
+                fallback = player;
+            }
         }
 
-        return null;
+        return fallback;
     }
 }

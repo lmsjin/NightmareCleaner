@@ -138,7 +138,7 @@ public class NCLauncher : MonoBehaviour
         {
             GameMode = mode,
             SessionName = code,
-            PlayerCount = 2,
+            PlayerCount = NCBalance.Get.MaxPlayers,
             Scene = sceneInfo,
             SceneManager = sceneManager,
         });
@@ -280,21 +280,27 @@ public class NCLauncher : MonoBehaviour
         SpawnDummyIfSolo(runner);
     }
 
-    /// <summary>솔로 테스트이고 2P 자리가 비어 있으면 허수아비를 세운다. Host 전용.</summary>
+    /// <summary>솔로 테스트이면 빈 슬롯(1:1이면 2P, 2:2면 나머지 3자리)을 모두 허수아비로 채운다. Host 전용.</summary>
     private void SpawnDummyIfSolo(NetworkRunner runner)
     {
-        if (NCBalance.Get.soloTest && NCPlayer.FindBySlot(1) == null)
+        if (NCBalance.Get.soloTest == false)
         {
-            SpawnPlayer(runner, 1, PlayerRef.None, dummy: true);
-            Debug.Log("[NCLauncher] 솔로 테스트: 2P 자리에 허수아비 생성");
+            return;
+        }
+
+        for (int slot = 1; slot < NCBalance.Get.MaxPlayers; slot++)
+        {
+            if (NCPlayer.FindBySlot(slot) == null)
+            {
+                SpawnPlayer(runner, slot, PlayerRef.None, dummy: true);
+                Debug.Log($"[NCLauncher] 솔로 테스트: {slot + 1}P 자리에 허수아비 생성");
+            }
         }
     }
 
     private NetworkObject SpawnPlayer(NetworkRunner runner, int slot, PlayerRef owner, bool dummy)
     {
-        Transform point = entrySpawnPoints != null && slot < entrySpawnPoints.Length ? entrySpawnPoints[slot] : null;
-        Vector3 position = point != null ? point.position : Vector3.up;
-        Quaternion rotation = point != null ? point.rotation : Quaternion.identity;
+        GetSpawnPose(slot, out Vector3 position, out Quaternion rotation);
 
         // 씬 연결이 비어 있으면 Resources에서 불러온다(빌더 재생성 중 연결이 깨져도 동작하도록).
         NetworkObject prefab = playerPrefab != null ? playerPrefab : Resources.Load<NetworkObject>("NC_Player");
@@ -320,9 +326,19 @@ public class NCLauncher : MonoBehaviour
             return -1;
         }
 
+        // 번호가 가장 낮은 허수아비 자리를 준다(2:2 혼자 테스트에 친구가 오면 상대 팀 2P부터).
+        NCPlayer dummy = null;
+        foreach (NCPlayer candidate in NCPlayer.All)
+        {
+            if (candidate.IsDummy && (dummy == null || candidate.Slot < dummy.Slot))
+            {
+                dummy = candidate;
+            }
+        }
+
         foreach (NCPlayer existing in NCPlayer.All)
         {
-            if (existing.IsDummy)
+            if (existing == dummy)
             {
                 int slot = existing.Slot;
                 NCPlayer.All.Remove(existing); // Despawned가 늦게 불려도 슬롯이 바로 비게 한다(Remove는 중복 호출해도 안전)
@@ -364,7 +380,7 @@ public class NCLauncher : MonoBehaviour
 
     private static int FindFreeSlot()
     {
-        for (int slot = 0; slot < 2; slot++)
+        for (int slot = 0; slot < NCBalance.Get.MaxPlayers; slot++)
         {
             if (NCPlayer.FindBySlot(slot) == null)
             {
@@ -375,10 +391,24 @@ public class NCLauncher : MonoBehaviour
         return -1;
     }
 
-    /// <summary>재도전 때 플레이어를 되돌릴 입구 위치.</summary>
-    public Transform GetEntrySpawn(int slot)
+    /// <summary>
+    /// 슬롯의 시작 위치. 팀 스폰 지점(EntrySpawn_1P/2P, 팀 번호 순서)에 서고,
+    /// 같은 팀 두 번째 사람(슬롯 2·3)은 teamSpawnSpacing만큼 북쪽(+z)으로 떨어져 선다. 씬은 1:1 그대로 쓴다.
+    /// </summary>
+    public bool GetSpawnPose(int slot, out Vector3 position, out Quaternion rotation)
     {
-        return entrySpawnPoints != null && slot >= 0 && slot < entrySpawnPoints.Length ? entrySpawnPoints[slot] : null;
+        int team = NCPlayer.TeamOf(slot);
+        Transform point = entrySpawnPoints != null && slot >= 0 && team < entrySpawnPoints.Length ? entrySpawnPoints[team] : null;
+        if (point == null)
+        {
+            position = Vector3.up;
+            rotation = Quaternion.identity;
+            return false;
+        }
+
+        position = point.position + (slot >= 2 ? Vector3.forward * NCBalance.Get.teamSpawnSpacing : Vector3.zero);
+        rotation = point.rotation;
+        return true;
     }
 
     // ───────── 입력 수집 ─────────

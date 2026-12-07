@@ -2,7 +2,7 @@
 
 > **이어서 작업할 때는 [`진행상황.md`](./진행상황.md)를 먼저 읽는다.** (완료·미확인·남은 일)
 
-> 설계·계약의 **단일 출처**. 최종 갱신: 2026-11-29 (새 맵 구조, 밸런스 설계서 일부 적용: 수치·유령 무리·보상 3종·유령 방 3곳).
+> 설계·계약의 **단일 출처**. 최종 갱신: 2026-12-07(2:2 1단계). 이전: 2026-11-29 (새 맵 구조, 밸런스 설계서 일부 적용: 수치·유령 무리·보상 3종·유령 방 3곳).
 > 규칙 원본은 `Mansion_Clash_기획서.pdf`. 아래 "기획서와 다른 결정"이 기획서보다 우선한다.
 
 ## 개요
@@ -17,6 +17,7 @@
 | 캠프 | 3곳 | 6곳(스폰 방 제외): 가운데 줄 `Camp_북쪽`·`Camp_연회장`(남쪽 복도)(기본 고정), 좌우 짝 `Camp_북서`/`Camp_북동`·`Camp_남서`/`Camp_남동`(짝끼리 빠른·탱커를 무작위로 나눔. 짝이 살아 있으면 반대 종류). 화면 이름은 캠프의 `label` 필드 |
 | 유령 | 캠프마다 고정 종류 | 기본 5·빠른 3·탱커 1(체력 40/60/200, 피해 8/10/20, 속도 2.5/4/2). **공격은 몸이 닿으면 즉시 피해**(유령 반경 + 플레이어 반경 = 0.8/0.75/1.0, 준비 동작 없음), 닿아 있는 동안 `contactInterval` 1/0.8/1.4초마다 다시 피해, 때린 뒤에도 멈추지 않고 계속 쫓음(2026-12-01, 예전 "준비 후 한 대·공격 후 멈춤"은 커밋 `497004d`에 있음). 대기 중에 닿아도 그 플레이어를 쫓음. 개별 처치 시 막타 생존자 회복 5/8/20. 감지 6. 추적 중에는 방 경계 밖 3m(`ghostChaseMargin`)까지 따라가고, 목표를 놓치면 1.5초 그 자리에서 다시 찾은 뒤 복귀. **복귀 중에도 맞으며** 초당 최대 체력의 25%씩 차고 도착하면 가득 참(무적 아님) |
 | **유령 이벤트**(2026-11-30, `ghostEventMode` 켬) | 없음 | 평소엔 유령이 없다. 경기 30초에 첫 무리, 이후 60초마다 방 하나에 무리가 나오고 15초 전 예고(알림·상태 줄·미니맵 깜빡임). 방 6곳(스폰 방 제외): 가운데 줄 `Camp_북쪽`·`Camp_연회장`, 좌우 짝 `Camp_북서`/`Camp_북동`·`Camp_남서`/`Camp_남동`. 한 바퀴에 6곳을 한 번씩 무작위 순서로 내되 좌우 짝은 연달아(짝 안 먼저 나오는 쪽은 번갈아), 바퀴가 바뀔 때 직전 방이 다시 먼저 나오지 않음. 새 무리가 나오면 이전 무리는 사라진다. **처치(막타)한 마리마다 지배율**(2026-12-01): 무리 점수 `eventBonus`(기본 15, 빠른·탱커 18)를 마릿수로 똑같이 나눠 막타 친 사람이 받음 → 기본 3·빠른 6·탱커 18(`NCGhostCamp.PointsPerKill`). 깎기만 하면 점수 없음, 막타 순간 중앙 점령지 안이면 그 마리 점수 없음(예전 "준 피해만큼" 방식은 커밋 `497004d`에 있음). 아이템 보상은 주지 않고 막타 회복만 유지. **유령 소탕**(결과창, 2026-12-07): 한 무리(한 캠프)를 다 잡으면 1, 그 무리의 마지막 한 마리를 처치한 사람에게(`NCGhostCamp.ServerNotifyDeath` → `NCSession.GhostClears`). 다음 무리에 밀려 사라진 경우는 세지 않음. 측정(Room_v06에서 재고 180도 회전에 맞춰 방향만 바꿈): 점령지 경계 → 남서·남동 23.5, 북서·북동 21.4, 연회장(남쪽 복도) 16.1, 북쪽 15.0, 반대편 스폰 → 반대편 방 최대 52.6(10.5초, 예고 15초 안에 도착) |
+| **팀**(2026-12-07, 시험 중) | 1:1 | 에셋 `teamSize` 1/2(기본 1, `MaxPlayers` = ×2). 팀 = `Slot % 2`(슬롯 0·2 = 1팀 서쪽, 1·3 = 2팀 동쪽, `NCPlayer.Team`·`TeamOf`). 지배율·점령·승패(`WinnerTeam`)·유령 막타 점수는 팀, 처치·명중·소탕 통계는 개인 슬롯. 아군 사격 없음. 같은 팀 두 번째는 팀 스폰에서 `teamSpawnSpacing` 1.5m 북쪽(`NCLauncher.GetSpawnPose`). 한 팀이 모두 나가야 "상대가 나감" 승. 화면 이름 `NCStyle.TeamName`(1:1 "1P", 2:2 "1팀"). 대기실 3P·4P는 임시 한 줄, 4인 카드 아트는 2단계 |
 | 탄환 튕김(시험용, 2026-11-30) | 없음 | 벽·가구에 닿으면 `bulletBounces`(1)번 반사, 튕길 때마다 피해 ×`bounceDamageMultiplier`(0.5 → 20이 10), 남은 사거리만큼만 날아감, 쏜 사람은 맞지 않음. 0으로 두면 예전처럼 사라짐. Host가 수평 법선으로 반사하고 `RpcBounce`로 화면 탄을 다시 띄운다 |
 | 보상 | 3종 교체 | (`ghostEventMode` 끈 경우만) 기본=과충전 1회, 빠른=12초 이동 속도 ×1.2, 탱커=15초 최대·현재 체력 +20. 한 종류만 보유(새 보상이 교체), 같은 보상은 시간만 갱신, 사망·경기 초기화 시 해제(`NCPlayer.Reward`) |
 | 과충전 | 발사 간격만 감소 | Q 사용 시 탄창을 채우고 재장전 취소, 5초간 탄약 무제한 + 간격 0.168초(64Hz라 실제 0.172) |
@@ -51,11 +52,11 @@
 ## 파일 (`Assets/NC/Scripts`)
 | 파일 | 역할 |
 |---|---|
-| `Core/NCBalance` | 모든 수치. 에셋 `NC/Resources/NCBalance.asset`. `soloTest`를 켜면 2P 자리에 허수아비가 생긴다(행동은 `soloDummy`). 테스트 빌드는 데이터 폴더의 표시 파일 `NC_SoloDefault`(또는 실행 인자 `-solo`)로 켠다(`SoloBuild`, 복사본만 바뀜, 에디터 영향 없음) |
+| `Core/NCBalance` | 모든 수치. 에셋 `NC/Resources/NCBalance.asset`. `soloTest`를 켜면 빈 자리(1:1이면 2P, 2:2면 3명)에 허수아비가 생긴다(행동은 `soloDummy`). 테스트 빌드는 데이터 폴더의 표시 파일 `NC_SoloDefault`(또는 실행 인자 `-solo`)로 켠다(`SoloBuild`, 복사본만 바뀜, 에디터 영향 없음) |
 | `World/NCMapRefs` | 씬 `Map`에 붙은 맵 구성 연결(벽 루트 `walls`, 바닥 이름 표시 `floorNameMarker`, 가구 루트 `furniture`). `NCWallFade`가 읽는다 |
 | `DataTable/NCBalanceCsvLoader` | `NC/Resources/Data_Table.CSV`의 "Unity 필드명" 열(예: `basic.hp`)에 맞춰 "값"을 `NCBalance.Get`(에셋 복사본)에 덮어쓴다. CSV는 UTF-8로 저장 |
-| `Player/NCDummyBrain` | 솔로 테스트 허수아비의 입력 계산(Host 전용, Tick 기반이라 Random 안 씀). 허수아비는 조종자 없는 진짜 `NC_Player`(`NCPlayer.IsDummy`), 입력은 `NCPlayer.TryGetInput`으로 받는다 |
-| `Core/NCSession` | 경기 단계, 점령, 지배율, 승패, 초기화, 결과 통계(판정에 쓰지 않음) |
+| `Player/NCDummyBrain` | 솔로 테스트 허수아비의 입력 계산(Host 전용, Tick 기반이라 Random 안 씀, 목표는 가장 가까운 상대 팀). 허수아비는 조종자 없는 진짜 `NC_Player`(`NCPlayer.IsDummy`), 입력은 `NCPlayer.TryGetInput`으로 받는다 |
+| `Core/NCSession` | 경기 단계, 점령, 지배율(팀 2칸), 승패(`WinnerTeam`), 초기화, 결과 통계(개인 4칸, 판정에 쓰지 않음) |
 | `Core/NCLauncher` | 방 생성·참가, 플레이어 생성, 입력 수집 |
 | `Player/NCPlayer` | 슬롯, 이동, 대쉬, 조준, 스폰 이동 |
 | `Player/NCPlayerVisual` | 플레이어 외형 연출(모든 화면). 모델 `NC_Player/Body/Model`(FBX `NC/Resources/FBX/Character`, 키 1.6, 머티리얼 `FBX/Character/Materials/M_Character`(URP Lit). FBX 기본은 `M_Character_Unlit`), Animator `FBX/Character/Animators/Player.controller`의 상태(Idle·Walk·Shot·Reload·BeShot·Down·DownWait·Restart)를 코드가 CrossFade한다. 우선순위: 쓰러짐 → 일어남 → 재장전 → 사격(과충전 포함) → 피격 → 걷기/대기. FBX의 `clean` 클립은 쓰지 않는다. 발사는 `NCGun.ShotCount`, 피격은 `NCHealth.HitCount`로 안다. 색은 텍스처 위 틴트: 평소 `slot1Tint`/`slot2Tint`(NC_Player 인스펙터, UI 슬롯색과 별개), 피격 빨강, 쓰러짐 어둡게 |
@@ -77,6 +78,7 @@
 
 ## 네트워크 규칙
 - 피해·사망·회복·유령·보상·점령·승패는 **Host만** 확정한다. 화면은 `[Networked]` 값을 읽어 그린다.
+- **판정의 편은 `Team`, 개인 기록은 `Slot`.** 슬롯을 0·1로 가정하는 반복문(`slot < 2`)을 새로 쓰지 않는다: 플레이어는 `NCBalance.Get.MaxPlayers`, 팀은 2, Networked 개인 배열 크기는 `NCSession.MaxPlayerSlots`(4). 아군·적 구분은 `NCPlayer.IsAllyOf`.
 - 한 Tick 순서는 `NCSession.TickMatch`가 정한다: 탄환·유령 공격 수집 → 피해·사망(유령 이벤트 점수도 여기서 지배율에 더함) → 부활·회복 → 캠프 보상·유령 이벤트 예고·등장(`TickEvents`) → 점령 인원 → 지배율 → 100% → 시간 종료. 이 순서를 바꾸지 않는다.
 - 유령 이벤트의 캠프는 `NCGhostCamp.Sorted()`(x, 같으면 z 순서) 번호로 주고받는다. 순서는 Host만 만든다(`NCSession.BuildEventQueue`). 캠프를 추가할 때는 기존 캠프를 복제하고 씬을 저장하면 Fusion이 `SortKey`를 새로 준다(저장 뒤 겹치지 않는지 확인).
 - 이름이 `Server`로 시작하는 메서드는 Host에서만 호출한다. 예측 실행되는 코드에서 부르면 내부에서 권한을 확인해야 한다.
@@ -96,7 +98,7 @@ WASD 이동 · 마우스 우클릭 대쉬(이동 키 방향, 없으면 마우스
 - **전역 접근은 지금 것만.** `Instance`·`All`·`Local` 등록은 `Awake`/`Spawned`, 해제는 `OnDestroy`/`Despawned`에서 짝으로 한다. 새 전역(static) 상태를 만들기 전에 Inspector 연결이나 기존 매니저로 될지 먼저 본다.
 - **꺼 두지 말고 지운다.** 바꾼 맵·오브젝트·코드는 지우고 되살릴 커밋 해시를 문서에 적는다(git에 남는다). 시험 기능(스위치로 끄고 켜는 것: `bulletBounces`, `ghostEventMode` 등)은 진행상황.md "아직 확인하지 않은 것"에 언제 결론 낼지 적고, 결론이 나면 쓰지 않게 된 쪽 코드를 지운다.
 - **인코딩은 UTF-8**(`.editorconfig`). 소스·문서·CSV 모두. CP949로 저장된 파일을 받으면 UTF-8로 바꾼다.
-- 현재 예외: `NCSession`(663줄: 유령 이벤트 분리 후보), `NCHud`(592줄), UI 프리팹 경로 `Resources.Load("UI/Scenes/…")`가 여러 파일에 흩어져 있음, 유령 방식 두 개 공존(`ghostEventMode`, 2인 테스트 뒤 결정).
+- 현재 예외: `NCSession`(약 700줄: 유령 이벤트 분리 후보), `NCHud`(592줄), UI 프리팹 경로 `Resources.Load("UI/Scenes/…")`가 여러 파일에 흩어져 있음, 유령 방식 두 개 공존(`ghostEventMode`, 2인 테스트 뒤 결정), 1:1·2:2 공존(`teamSize`, 2:2 결론 뒤 정리).
 
 ## 작업 지침
 - **모든 대답은 한글로 쓴다.** 설명·질문·요약·최종 보고까지 전부 해당하고, 코드·파일명·식별자만 원문 그대로 둔다.

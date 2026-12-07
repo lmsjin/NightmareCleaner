@@ -72,7 +72,7 @@ public static class NCWallFade
         Camera view = camera.GetComponent<Camera>();
         foreach (NCPlayer player in NCPlayer.All)
         {
-            if (player == me || player.transform == followed || player.Health.IsDown)
+            if (player == me || player.transform == followed || player.Health.IsDown || player.IsAllyOf(me))
             {
                 continue;
             }

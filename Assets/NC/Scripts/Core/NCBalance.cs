@@ -26,6 +26,12 @@ public class NCBalance : ScriptableObject
     [Tooltip("허수아비가 점령지에서 한쪽으로 움직이는 시간(초)")]
     public float dummyStrafeSeconds = 1.2f;
 
+    [Header("팀 (시험 중)")]
+    [Tooltip("한 팀 인원. 1 = 1:1, 2 = 2:2. 팀 = 슬롯 % 2(슬롯 0·2 = 1팀, 1·3 = 2팀)")]
+    [Range(1, 2)] public int teamSize = 1;
+    [Tooltip("같은 팀 두 번째 사람(슬롯 2·3)이 팀 스폰 지점에서 옆으로 떨어져 서는 거리")]
+    public float teamSpawnSpacing = 1.5f;
+
     [Header("경기")]
     public float countdownSeconds = 3f;
     public float matchSeconds = 300f;
@@ -175,7 +181,10 @@ public class NCBalance : ScriptableObject
         }
     }
 
-    public int RequiredPlayers => soloTest ? 1 : 2;
+    /// <summary>한 경기 최대 인원(teamSize × 2). 슬롯은 0 ~ MaxPlayers-1.</summary>
+    public int MaxPlayers => Mathf.Clamp(teamSize, 1, 2) * 2;
+
+    public int RequiredPlayers => soloTest ? 1 : MaxPlayers;
 
     public GhostStats GetGhost(NCGhostType type)
     {

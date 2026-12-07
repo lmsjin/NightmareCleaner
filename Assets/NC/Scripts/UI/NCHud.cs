@@ -120,7 +120,11 @@ public class NCHud
         _message.alpha = 0f;
 
         // 머리 위 체력·탄창은 다른 HUD 뒤에 그린다.
-        _overheads = new[] { new NCOverhead(root, 0), new NCOverhead(root, 1) };
+        _overheads = new NCOverhead[NCSession.MaxPlayerSlots];
+        for (int slot = 0; slot < _overheads.Length; slot++)
+        {
+            _overheads[slot] = new NCOverhead(root, slot);
+        }
         root.Find("Overhead1").SetAsFirstSibling();
         root.Find("Overhead0").SetAsFirstSibling();
 
@@ -379,8 +383,8 @@ public class NCHud
     {
         switch (zone)
         {
-            case NCZoneState.SlotA: return "1P 점령 중";
-            case NCZoneState.SlotB: return "2P 점령 중";
+            case NCZoneState.TeamA: return $"{NCStyle.TeamName(0)} 점령 중";
+            case NCZoneState.TeamB: return $"{NCStyle.TeamName(1)} 점령 중";
             case NCZoneState.Contested: return "대치 중";
             default: return "중립";
         }
@@ -403,7 +407,7 @@ public class NCHud
             int rewards = camp.RewardCount;
             if (playing && _seenRewards.TryGetValue(camp, out int seen) && rewards > seen)
             {
-                string who = camp.RewardSlot == 0 ? "1P" : "2P";
+                string who = $"{camp.RewardSlot + 1}P";
                 bool mine = NCPlayer.Local != null && NCPlayer.Local.Slot == camp.RewardSlot;
                 ShowMessage(mine ? RewardMessage(camp.Type) : $"{who} {RewardName(camp.Type)} 획득", NCStyle.ShotOvercharge);
                 NCUi.PlaySound(NCSound.Reward);
@@ -428,7 +432,7 @@ public class NCHud
                 float b = session.EventGain[1];
                 if (a + b > 0.05f)
                 {
-                    ShowMessage($"유령 무리 처치 · 1P +{a:0.#}%  2P +{b:0.#}%", NCStyle.GhostTelegraph);
+                    ShowMessage($"유령 무리 처치 · {NCStyle.TeamName(0)} +{a:0.#}%  {NCStyle.TeamName(1)} +{b:0.#}%", NCStyle.GhostTelegraph);
                 }
             }
 

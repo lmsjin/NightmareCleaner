@@ -34,7 +34,10 @@ public static class NCStyle
     // 여백
     public const float Margin = 32f;
 
-    public static Color SlotColor(int slot) => slot == 0 ? P1 : P2;
+    public static Color TeamColor(int team) => team == 0 ? P1 : P2;
+
+    /// <summary>편 이름: 1:1이면 "1P"·"2P", 2:2면 "1팀"·"2팀".</summary>
+    public static string TeamName(int team) => NCBalance.Get.teamSize > 1 ? $"{team + 1}팀" : $"{team + 1}P";
 
     public static Color Hex(string hex, float alpha = 1f)
     {

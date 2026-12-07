@@ -15,8 +15,8 @@ public enum NCPhase
 public enum NCZoneState
 {
     Empty,
-    SlotA,
-    SlotB,
+    TeamA,
+    TeamB,
     Contested,
 }
 
@@ -39,7 +39,7 @@ public enum NCEndCause
 }
 
 /// <summary>
-/// 1:1 점령전 한 경기를 확정하는 호스트 관리자(씬 배치 NetworkObject).
+/// 1:1·2:2 점령전 한 경기를 확정하는 호스트 관리자(씬 배치 NetworkObject).
 ///  대기실 → 카운트다운 → 진행 → 결과 → 대기실
 /// 한 Tick 순서(기획서 12장): 피해·사망 → 캠프 보상 → 점령 인원 → 지배율 → 100%·시간 → 결과 1회.
 /// 플레이어 이동·사격 뒤에 돌도록 실행 순서를 늦춘다.
@@ -60,19 +60,22 @@ public class NCSession : NetworkBehaviour
     [Networked] public NCZoneState Zone { get; set; }
     [Networked] private TickTimer PhaseTimer { get; set; }
 
-    /// <summary>승자 슬롯. 무승부면 -1.</summary>
-    [Networked] public int WinnerSlot { get; set; }
+    /// <summary>Networked 개인 통계 배열 크기(최대 인원 2:2 = 4). 실제 인원은 NCBalance.MaxPlayers.</summary>
+    public const int MaxPlayerSlots = 4;
 
-    /// <summary>슬롯별 지배율(0~100, 내부 소수).</summary>
+    /// <summary>승리 팀(0·1). 무승부면 -1.</summary>
+    [Networked] public int WinnerTeam { get; set; }
+
+    /// <summary>팀별 지배율(0~100, 내부 소수). 1:1이면 팀 = 슬롯.</summary>
     [Networked, Capacity(2)] public NetworkArray<float> Dominance => default;
 
-    // 결과 화면 통계(슬롯별, 판정에는 쓰지 않는다). 플레이어가 나가도 남도록 여기에 둔다.
-    [Networked, Capacity(2)] public NetworkArray<int> Kills => default;
-    [Networked, Capacity(2)] public NetworkArray<int> Deaths => default;
-    [Networked, Capacity(2)] public NetworkArray<int> GhostClears => default; // 유령 소탕: 한 무리(캠프)를 다 잡은 횟수(마지막 한 마리를 처치한 사람)
-    [Networked, Capacity(2)] public NetworkArray<int> Shots => default;
-    [Networked, Capacity(2)] public NetworkArray<int> Hits => default;
-    [Networked, Capacity(2)] public NetworkArray<float> ZoneSeconds => default;
+    // 결과 화면 통계(슬롯=개인별, 판정에는 쓰지 않는다). 플레이어가 나가도 남도록 여기에 둔다.
+    [Networked, Capacity(MaxPlayerSlots)] public NetworkArray<int> Kills => default;
+    [Networked, Capacity(MaxPlayerSlots)] public NetworkArray<int> Deaths => default;
+    [Networked, Capacity(MaxPlayerSlots)] public NetworkArray<int> GhostClears => default; // 유령 소탕: 한 무리(캠프)를 다 잡은 횟수(마지막 한 마리를 처치한 사람)
+    [Networked, Capacity(MaxPlayerSlots)] public NetworkArray<int> Shots => default;
+    [Networked, Capacity(MaxPlayerSlots)] public NetworkArray<int> Hits => default;
+    [Networked, Capacity(MaxPlayerSlots)] public NetworkArray<float> ZoneSeconds => default;
 
     // 유령 이벤트(ghostEventMode). 캠프는 NCGhostCamp.Sorted() 번호로 가리킨다(모든 PC에서 같은 순서).
     [Networked] public NCEventPhase EventPhase { get; set; }
@@ -139,7 +142,7 @@ public class NCSession : NetworkBehaviour
         if (Object.HasStateAuthority)
         {
             Phase = NCPhase.Lobby;
-            WinnerSlot = -1;
+            WinnerTeam = -1;
             EventCamp = -1;
         }
     }
@@ -277,8 +280,19 @@ public class NCSession : NetworkBehaviour
                 break;
 
             case NCPhase.Playing:
-                // 호스트가 남아 있어야 이 코드가 돌므로 남은 사람이 호스트다.
-                Finish(NCPlayer.Local != null ? NCPlayer.Local.Slot : 0, NCEndCause.OpponentLeft);
+                // 한 팀이 모두 나가면 남은 팀의 승리. 2:2에서 한 명만 나가 양 팀이 남아 있으면 계속한다.
+                bool teamA = false;
+                bool teamB = false;
+                foreach (NCPlayer player in NCPlayer.All)
+                {
+                    teamA |= player.Team == 0;
+                    teamB |= player.Team == 1;
+                }
+
+                if (teamA == false || teamB == false)
+                {
+                    Finish(teamA ? 0 : 1, NCEndCause.OpponentLeft);
+                }
                 break;
         }
     }
@@ -347,11 +361,11 @@ public class NCSession : NetworkBehaviour
 
             player.Health.ServerEndProtection();
             ZoneSeconds.Set(player.Slot, ZoneSeconds[player.Slot] + Runner.DeltaTime);
-            a |= player.Slot == 0;
-            b |= player.Slot == 1;
+            a |= player.Team == 0;
+            b |= player.Team == 1;
         }
 
-        Zone = a && b ? NCZoneState.Contested : (a ? NCZoneState.SlotA : (b ? NCZoneState.SlotB : NCZoneState.Empty));
+        Zone = a && b ? NCZoneState.Contested : (a ? NCZoneState.TeamA : (b ? NCZoneState.TeamB : NCZoneState.Empty));
 
         // ④ 지배율
         if (a != b)
@@ -549,15 +563,15 @@ public class NCSession : NetworkBehaviour
     }
 
     /// <summary>유령 이벤트 점수. 100%를 넘지 않는다. Tick ①(피해) 안에서 불리므로 ④·⑤의 판정 순서는 그대로다.</summary>
-    public void ServerAddDominance(int slot, float amount)
+    public void ServerAddDominance(int team, float amount)
     {
-        if (slot < 0 || slot > 1 || amount <= 0f || IsPlaying == false)
+        if (team < 0 || team > 1 || amount <= 0f || IsPlaying == false)
         {
             return;
         }
 
-        Dominance.Set(slot, Mathf.Min(WinDominance, Dominance[slot] + amount));
-        EventGain.Set(slot, EventGain[slot] + amount);
+        Dominance.Set(team, Mathf.Min(WinDominance, Dominance[team] + amount));
+        EventGain.Set(team, EventGain[team] + amount);
     }
 
     // ───────── 통계 (Host 전용) ─────────
@@ -585,7 +599,7 @@ public class NCSession : NetworkBehaviour
     private void Finish(int winner, NCEndCause cause)
     {
         FinalRemaining = RemainingSeconds;
-        WinnerSlot = winner;
+        WinnerTeam = winner;
         Cause = cause;
         Phase = NCPhase.Result;
         PhaseTimer = TickTimer.None;
@@ -636,10 +650,14 @@ public class NCSession : NetworkBehaviour
         EventCount = 0;
         _eventQueue.Clear();
 
-        for (int slot = 0; slot < 2; slot++)
+        for (int team = 0; team < 2; team++)
         {
-            EventGain.Set(slot, 0f);
-            Dominance.Set(slot, 0f);
+            EventGain.Set(team, 0f);
+            Dominance.Set(team, 0f);
+        }
+
+        for (int slot = 0; slot < MaxPlayerSlots; slot++)
+        {
             Kills.Set(slot, 0);
             Deaths.Set(slot, 0);
             GhostClears.Set(slot, 0);
@@ -650,7 +668,7 @@ public class NCSession : NetworkBehaviour
 
         Zone = NCZoneState.Empty;
         Cause = NCEndCause.None;
-        WinnerSlot = -1;
+        WinnerTeam = -1;
         FinalRemaining = 0f;
         PhaseTimer = TickTimer.None;
         _startRequested = false;
@@ -660,8 +678,8 @@ public class NCSession : NetworkBehaviour
     {
         switch (zone)
         {
-            case NCZoneState.SlotA: return NCStyle.P1;
-            case NCZoneState.SlotB: return NCStyle.P2;
+            case NCZoneState.TeamA: return NCStyle.P1;
+            case NCZoneState.TeamB: return NCStyle.P2;
             case NCZoneState.Contested: return NCStyle.Danger;
             default: return NCStyle.Text;
         }

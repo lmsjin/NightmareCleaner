@@ -170,7 +170,7 @@ public class NCGhostCamp : NetworkBehaviour
             return;
         }
 
-        session.ServerAddDominance(attackerSlot, PointsPerKill);
+        session.ServerAddDominance(attacker.Team, PointsPerKill);
     }
 
     /// <summary>이 캠프의 남은 유령을 모두 없앤다(다음 이벤트가 시작될 때). Host 전용.</summary>

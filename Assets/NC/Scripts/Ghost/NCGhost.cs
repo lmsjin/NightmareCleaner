@@ -255,7 +255,7 @@ public class NCGhost : NetworkBehaviour
         float reach = ContactDistance(balance);
         bool hit = false;
 
-        for (int slot = 0; slot < 2; slot++)
+        for (int slot = 0; slot < NCBalance.Get.MaxPlayers; slot++)
         {
             NCPlayer player = NCPlayer.FindBySlot(slot);
             if (player == null || player.Object == null || player.Object.IsValid == false || player.Health.IsDown
@@ -297,7 +297,7 @@ public class NCGhost : NetworkBehaviour
         NCPlayer best = null;
         float bestDistance = balance.ghostDetectRange;
 
-        for (int slot = 0; slot < 2; slot++)
+        for (int slot = 0; slot < NCBalance.Get.MaxPlayers; slot++)
         {
             NCPlayer player = NCPlayer.FindBySlot(slot);
             if (IsTargetValid(player) == false || player.Health.IsProtected)
