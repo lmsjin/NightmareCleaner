@@ -143,11 +143,17 @@ public class NCGhostCamp : NetworkBehaviour
         Debug.Log($"[NCGhostCamp] {type} {AliveCount}마리 등장");
     }
 
+    /// <summary>유령 한 마리 처치. 무리의 마지막 한 마리면 처치한 사람에게 유령 소탕 1(다음 무리에 밀려 사라진 경우는 세지 않음).</summary>
     public void ServerNotifyDeath(int attackerSlot)
     {
         AliveCount = Mathf.Max(0, AliveCount - 1);
         _lastHitSlot = attackerSlot;
         AwardKill(attackerSlot);
+
+        if (AliveCount == 0 && attackerSlot >= 0 && attackerSlot <= 1 && NCSession.Instance != null)
+        {
+            NCSession.Instance.ServerCountGhostClear(attackerSlot);
+        }
     }
 
     /// <summary>
@@ -207,7 +213,6 @@ public class NCGhostCamp : NetworkBehaviour
                 killer.ServerGrantReward(Type);
                 RewardSlot = killer.Slot;
                 RewardCount++;
-                NCSession.Instance.ServerCountLastHit(killer.Slot);
             }
 
             return;

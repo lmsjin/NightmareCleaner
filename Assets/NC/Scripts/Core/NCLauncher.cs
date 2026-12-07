@@ -162,7 +162,7 @@ public class NCLauncher : MonoBehaviour
             ? "접속하지 못했습니다. 다시 시도해 주세요."
             : (result.ShutdownReason == ShutdownReason.GameIsFull
                 ? "방이 가득 찼습니다."
-                : "방에 참가할 수 없습니다. 코드를 확인해 주세요.");
+                : "방에 참가할 수 없습니다. 코드가 맞는지, 방에 빈자리가 있는지 확인해 주세요.");
 
         ResetToIdle(message);
     }
@@ -307,11 +307,15 @@ public class NCLauncher : MonoBehaviour
         });
     }
 
-    /// <summary>대기실이고 허수아비가 있으면 없애고 그 슬롯을 돌려준다. 없거나 경기 중이면 -1.</summary>
+    /// <summary>
+    /// 허수아비가 있으면 없애고 그 슬롯을 돌려준다(없으면 -1 → 사람끼리 꽉 찬 방).
+    /// 대기실이 아니면(허수아비와 경기 중·결과 화면) 경기를 버리고 둘 다 대기실로 돌린다.
+    /// 예전엔 대기실에서만 넘겨서, 한 판 끝난 방에 친구가 들어오면 "참가할 수 없음"으로 끊겼다.
+    /// </summary>
     private static int TryRemoveDummyForPlayer(NetworkRunner runner)
     {
         NCSession session = NCSession.Instance;
-        if (session == null || session.Object == null || session.Phase != NCPhase.Lobby)
+        if (session == null || session.Object == null)
         {
             return -1;
         }
@@ -323,7 +327,8 @@ public class NCLauncher : MonoBehaviour
                 int slot = existing.Slot;
                 NCPlayer.All.Remove(existing); // Despawned가 늦게 불려도 슬롯이 바로 비게 한다(Remove는 중복 호출해도 안전)
                 runner.Despawn(existing.Object);
-                Debug.Log("[NCLauncher] 사람이 참가해 허수아비를 없앰");
+                session.ServerReturnToLobby();
+                Debug.Log($"[NCLauncher] 사람이 참가해 허수아비를 없앰({session.Phase})");
                 return slot;
             }
         }

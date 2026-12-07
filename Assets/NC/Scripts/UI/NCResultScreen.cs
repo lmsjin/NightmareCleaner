@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 결과 화면. 아트 프리팹 UI_Result(Resources/UI/Scenes)에 값만 채운다.
-///  - 승리·패배·무승부(각자 기준)와 한 줄 설명, 1P·2P 통계(지배율·처치·사망·유령 처치·점령지 체류·명중률), 남은 시간
+///  - 승리·패배·무승부(각자 기준)와 한 줄 설명, 1P·2P 통계(지배율·처치·사망·유령 소탕·점령지 체류·명중률), 남은 시간
 ///  - [대기실로]는 호스트만 누를 수 있다(참가자에게는 "호스트 대기 중"). [나가기]는 둘 다.
 /// 켜질 때 프리팹의 Animator가 결과 연출을 처음부터 재생한다(DisableAnimatorOnEnd).
 /// </summary>
@@ -74,7 +74,7 @@ public class NCResultScreen
             Set(_view.ControlRate, slot, dominance);
             Set(_view.Kills, slot, session.Kills[slot].ToString());
             Set(_view.Deaths, slot, session.Deaths[slot].ToString());
-            Set(_view.GhostKills, slot, session.LastHits[slot].ToString());
+            Set(_view.GhostKills, slot, session.GhostClears[slot].ToString());
             Set(_view.ZoneTime, slot, NCMath.FormatClock(Mathf.Floor(session.ZoneSeconds[slot])));
             Set(_view.HitRate, slot, session.Shots[slot] > 0
                 ? $"{Mathf.FloorToInt(100f * session.Hits[slot] / session.Shots[slot])}%"

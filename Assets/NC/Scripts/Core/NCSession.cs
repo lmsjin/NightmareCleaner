@@ -69,7 +69,7 @@ public class NCSession : NetworkBehaviour
     // 결과 화면 통계(슬롯별, 판정에는 쓰지 않는다). 플레이어가 나가도 남도록 여기에 둔다.
     [Networked, Capacity(2)] public NetworkArray<int> Kills => default;
     [Networked, Capacity(2)] public NetworkArray<int> Deaths => default;
-    [Networked, Capacity(2)] public NetworkArray<int> LastHits => default;
+    [Networked, Capacity(2)] public NetworkArray<int> GhostClears => default; // 유령 소탕: 한 무리(캠프)를 다 잡은 횟수(마지막 한 마리를 처치한 사람)
     [Networked, Capacity(2)] public NetworkArray<int> Shots => default;
     [Networked, Capacity(2)] public NetworkArray<int> Hits => default;
     [Networked, Capacity(2)] public NetworkArray<float> ZoneSeconds => default;
@@ -119,6 +119,7 @@ public class NCSession : NetworkBehaviour
 
     private bool _retryRequested;
     private bool _startRequested;
+    private bool _lobbyRequested; // ServerReturnToLobby: 다음 Tick에 경기를 버리고 대기실로
     private int _lastPlayerCount;
     private Renderer[] _zoneRenderers;
     private int _shownZone = -1;
@@ -160,6 +161,18 @@ public class NCSession : NetworkBehaviour
         }
     }
 
+    /// <summary>
+    /// 허수아비와 경기 중이거나 결과 화면일 때 사람이 참가하면(NCLauncher) 경기를 버리고 대기실로 돌린다. Host 전용.
+    /// 다음 Tick의 FixedUpdateNetwork에서 처리하므로, 허수아비가 빠지며 생기는 "상대가 나감" 처리보다 나중에 적용된다.
+    /// </summary>
+    public void ServerReturnToLobby()
+    {
+        if (Object != null && Object.HasStateAuthority && Phase != NCPhase.Lobby)
+        {
+            _lobbyRequested = true;
+        }
+    }
+
     /// <summary>대기실의 [게임 시작]. 호스트만.</summary>
     public void RequestStart()
     {
@@ -198,6 +211,16 @@ public class NCSession : NetworkBehaviour
         if (someoneLeft)
         {
             HandleLeave();
+        }
+
+        // 사람이 허수아비 자리를 넘겨받았다: 경기·결과를 버리고 대기실로(위 "상대가 나감" 결과도 덮어쓴다).
+        if (_lobbyRequested)
+        {
+            _lobbyRequested = false;
+            ResetMatch();
+            Phase = NCPhase.Lobby;
+            _retryRequested = false;
+            return;
         }
 
         switch (Phase)
@@ -541,7 +564,7 @@ public class NCSession : NetworkBehaviour
 
     public void ServerCountShot(int slot) => Shots.Set(slot, Shots[slot] + 1);
     public void ServerCountHit(int slot) => Hits.Set(slot, Hits[slot] + 1);
-    public void ServerCountLastHit(int slot) => LastHits.Set(slot, LastHits[slot] + 1);
+    public void ServerCountGhostClear(int slot) => GhostClears.Set(slot, GhostClears[slot] + 1);
 
     /// <summary>killerSlot이 -1이면 유령에게 죽은 것.</summary>
     public void ServerCountKill(int killerSlot, int victimSlot)
@@ -619,7 +642,7 @@ public class NCSession : NetworkBehaviour
             Dominance.Set(slot, 0f);
             Kills.Set(slot, 0);
             Deaths.Set(slot, 0);
-            LastHits.Set(slot, 0);
+            GhostClears.Set(slot, 0);
             Shots.Set(slot, 0);
             Hits.Set(slot, 0);
             ZoneSeconds.Set(slot, 0f);
