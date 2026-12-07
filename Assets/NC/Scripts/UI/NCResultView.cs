@@ -23,6 +23,10 @@ public class NCResultView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI[] _zoneTime = new TextMeshProUGUI[2];
     [SerializeField] private TextMeshProUGUI[] _hitRate = new TextMeshProUGUI[2];
 
+    [SerializeField] private Image[] _playerImage = new Image[2];   // 카드 캐릭터 그림(player_image)
+    [SerializeField] private Sprite[] _winSprite = new Sprite[2];   // 이겼거나 무승부일 때(1P_Win·2P_Win)
+    [SerializeField] private Sprite[] _lossSprite = new Sprite[2];  // 졌을 때(1P_Loss·2P_Loss)
+
     public TextMeshProUGUI Title => _title;
     public TextMeshProUGUI Subtitle => _subtitle;
     public TextMeshProUGUI Time => _time;
@@ -37,4 +41,7 @@ public class NCResultView : MonoBehaviour
     public TextMeshProUGUI[] GhostKills => _ghostKills;
     public TextMeshProUGUI[] ZoneTime => _zoneTime;
     public TextMeshProUGUI[] HitRate => _hitRate;
+    public Image[] PlayerImage => _playerImage;
+    public Sprite[] WinSprite => _winSprite;
+    public Sprite[] LossSprite => _lossSprite;
 }
