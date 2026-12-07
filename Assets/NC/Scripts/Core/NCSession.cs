@@ -685,6 +685,11 @@ public class NCSession : NetworkBehaviour
         }
     }
 
+    // 점령지 표시 연출(판정 아님). 원판·테두리는 카펫 위를 덮어서, 중립(흰색)일 땐 카펫이 흰 막처럼 보였다
+    // → 중립이면 둘 다 숨기고(점령 범위는 카펫 자체로 보임) 점령·대치일 때만 색을 깐다(2026-12-07).
+    private const float RingAlpha = 0.3f;
+    private const float GlowAlpha = 0.15f;
+
     public override void Render()
     {
         if (_zoneRenderers == null || _shownZone == (int)Zone)
@@ -694,10 +699,11 @@ public class NCSession : NetworkBehaviour
 
         _shownZone = (int)Zone;
         Color color = ZoneColor(Zone);
+        bool neutral = Zone == NCZoneState.Empty;
 
         foreach (Renderer r in _zoneRenderers)
         {
-            color.a = r.name == "Ring" ? 0.3f : 0.15f;
+            color.a = neutral ? 0f : (r.name == "Ring" ? RingAlpha : GlowAlpha);
             NCFx.SetColor(r, color);
         }
     }

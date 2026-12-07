@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 5425901284309806219}
   - component: {fileID: 8719295561355137366}
   - component: {fileID: 4266745954891289040}
+  - component: {fileID: 7047043872654706176}
   m_Layer: 0
   m_Name: NC_Player
   m_TagString: Untagged
@@ -172,6 +173,22 @@ MonoBehaviour:
   animator: {fileID: 1351176040174253721}
   slot1Tint: {r: 0.804, g: 0.917, b: 0.975, a: 1}
   slot2Tint: {r: 0.985, g: 0.929, b: 0.792, a: 1}
+--- !u!114 &7047043872654706176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2766146116718422402}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8837e36be39a6034e8ea2c6d3a886016, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NCSideRing
+  outerRadius: 0.55
+  thickness: 0.07
+  height: 0.06
+  alpha: 0.75
 --- !u!1 &3272799092173056811
 GameObject:
   m_ObjectHideFlags: 0

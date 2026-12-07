@@ -11,6 +11,14 @@ public enum NCReward
     Health,     // 탱커 유령: 최대·현재 체력 증가
 }
 
+/// <summary>내 화면 기준 편(색 구분용, 판정에는 쓰지 않는다).</summary>
+public enum NCSide
+{
+    Self,
+    Ally,
+    Enemy,
+}
+
 /// <summary>
 /// 플레이어 본체: 슬롯(1P/2P)·이동·대쉬·조준 회전·행동 가능 여부.
 ///
@@ -75,6 +83,20 @@ public class NCPlayer : NetworkBehaviour
     public int Team => TeamOf(Slot);
 
     public static int TeamOf(int slot) => slot & 1;
+
+    /// <summary>이 PC 기준 그 슬롯의 편. 내 캐릭터가 아직 없으면 1팀(팀 0) 기준.</summary>
+    public static NCSide SideOf(int slot)
+    {
+        NCPlayer me = Local;
+        bool hasMe = me != null && me.Object != null && me.Object.IsValid;
+        if (hasMe && me.Slot == slot)
+        {
+            return NCSide.Self;
+        }
+
+        int myTeam = hasMe ? me.Team : 0;
+        return TeamOf(slot) == myTeam ? NCSide.Ally : NCSide.Enemy;
+    }
 
     public bool IsAllyOf(NCPlayer other) => other != null && other.Team == Team;
 

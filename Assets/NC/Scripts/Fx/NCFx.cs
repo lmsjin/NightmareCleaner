@@ -254,6 +254,7 @@ public class NCFxShot : MonoBehaviour
         GameObject look = GetLook(overcharged);
         if (look != null)
         {
+            look.GetComponent<NCFxTint>().Apply(color); // 파티클 재생 전에 칠한다
             ShowLook(look);
             return;
         }
@@ -282,6 +283,7 @@ public class NCFxShot : MonoBehaviour
             look = Instantiate(prefab, transform, false);
             look.transform.localPosition = Vector3.zero;
             look.transform.localRotation = Quaternion.identity;
+            look.AddComponent<NCFxTint>(); // 아트 원래 색을 기억해 두고 발사마다 편 색을 곱한다
 
             if (overcharged)
             {

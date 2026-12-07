@@ -86,7 +86,7 @@ public class NCBulletSystem : NetworkBehaviour
 
         _bullets.Add(bullet);
         NCSession.Instance.ServerCountShot(shooter.Slot);
-        RpcFire(bullet.Id, body, direction, offset, overcharged);
+        RpcFire(bullet.Id, shooter.Slot, body, direction, offset, overcharged);
     }
 
     /// <summary>모든 탄환을 한 Tick 이동시키고 첫 충돌을 모은다.</summary>
@@ -141,7 +141,7 @@ public class NCBulletSystem : NetworkBehaviour
             // 벽·가구에 막혔고 남은 튕김이 있으면 반사해서 계속 날아간다(남은 사거리만큼, 피해는 줄어듦).
             if (struck == false && blocked && bullet.Remaining > 0.0001f && TryBounce(bullet, wallNormal, balance))
             {
-                RpcBounce(bullet.Id, bullet.Position, bullet.Direction, bullet.Remaining, bullet.Overcharged);
+                RpcBounce(bullet.Id, bullet.Slot, bullet.Position, bullet.Direction, bullet.Remaining, bullet.Overcharged);
                 continue;
             }
 
@@ -296,12 +296,13 @@ public class NCBulletSystem : NetworkBehaviour
     // ───────── 연출 ─────────
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-    private void RpcFire(int id, Vector3 body, Vector3 direction, float offset, NetworkBool overcharged)
+    private void RpcFire(int id, int slot, Vector3 body, Vector3 direction, float offset, NetworkBool overcharged)
     {
         NCBalance balance = NCBalance.Get;
         // 판정과 같은 몸 중심에서 출발시켜 보이는 위치와 판정이 어긋나지 않게 한다.
+        // 색은 각 PC가 자기 기준으로 정한다(내 탄·아군 탄·적 탄). 과충전은 모양으로 구분.
         _shots[id] = NCFx.Launch(body, direction, balance.bulletSpeed, balance.shotRange + offset,
-            overcharged, overcharged ? NCStyle.ShotOvercharge : NCStyle.ShotNormal);
+            overcharged, NCStyle.ShotColor(slot));
         NCSfx.Shot(body, overcharged);
     }
 
@@ -321,7 +322,7 @@ public class NCBulletSystem : NetworkBehaviour
 
     /// <summary>튕김: 지금 탄 그림을 벽에서 끝내고(작은 충돌 연출), 튕긴 방향으로 남은 거리만큼 새로 띄운다.</summary>
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-    private void RpcBounce(int id, Vector3 position, Vector3 direction, float remaining, NetworkBool overcharged)
+    private void RpcBounce(int id, int slot, Vector3 position, Vector3 direction, float remaining, NetworkBool overcharged)
     {
         if (_shots.TryGetValue(id, out NCFxShot shot) && shot != null)
         {
@@ -329,7 +330,7 @@ public class NCBulletSystem : NetworkBehaviour
         }
 
         _shots[id] = NCFx.Launch(position, direction, NCBalance.Get.bulletSpeed, remaining,
-            overcharged, overcharged ? NCStyle.ShotOvercharge : NCStyle.ShotNormal);
+            overcharged, NCStyle.ShotColor(slot));
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]

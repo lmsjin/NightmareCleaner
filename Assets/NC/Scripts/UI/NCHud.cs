@@ -91,7 +91,7 @@ public class NCHud
         entryRect.localScale = Vector3.one;
         entryRect.anchoredPosition3D = Vector3.zero;
 
-        AddDashGuide((RectTransform)_view.Controls.transform);
+        AddCodeGuides((RectTransform)_view.Controls.transform);
 
         _controlsHint = NCUiKit.NewText("ControlsHint", root, "H  조작키", 20f, NCStyle.TextDim, TextAlignmentOptions.Left);
         NCUiKit.Place(_controlsHint.rectTransform, new Vector2(0f, 0f), new Vector2(NCStyle.Margin + 80f, NCStyle.Margin + 14f), new Vector2(160f, 28f));
@@ -191,10 +191,11 @@ public class NCHud
     }
 
     /// <summary>
-    /// 조작 안내 아랫줄 왼쪽에 대쉬를 넣는다. 아트 프리팹(UI_Entry_new)의 아랫줄은 재장전·과충전이 왼쪽부터 차 있어
-    /// 두 묶음을 오른쪽으로 밀어 자리를 만든다(밀지 않으면 대쉬 키가 R 키와 겹친다).
+    /// 아트 프리팹(UI_Entry_new) 조작 안내에 없는 항목을 아랫줄에 코드로 넣는다: 왼쪽 "우클릭 대쉬", 오른쪽 "Tab 미니맵".
+    /// 아랫줄은 재장전이 왼쪽부터 차 있어 오른쪽으로 밀어 대쉬 자리를 만든다(밀지 않으면 대쉬 키가 R 키와 겹친다).
+    /// 미니맵은 과충전(Q) 안내를 지운 오른쪽 빈자리에 둔다.
     /// </summary>
-    private static void AddDashGuide(RectTransform controls)
+    private static void AddCodeGuides(RectTransform controls)
     {
         const float shift = 80f;
         foreach (string group in new[] { "reload" }) // 과충전(Q) 안내는 2026-12-07 프리팹에서 지움
@@ -211,6 +212,12 @@ public class NCHud
 
         TextMeshProUGUI text = NCUiKit.NewText("DashText", controls, "대쉬", NCStyle.FontGuide, NCStyle.Text, TextAlignmentOptions.Left, FontStyles.Bold);
         NCUiKit.Place(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-150f, -36f), new Vector2(70f, 34f));
+
+        RectTransform tabKey = NCUiKit.NewKeyCap("KeyMinimap", controls, "Tab", 34f);
+        NCUiKit.Place(tabKey, new Vector2(0.5f, 0.5f), new Vector2(150f, -39f), new Vector2(68f, 34f));
+
+        TextMeshProUGUI tabText = NCUiKit.NewText("MinimapText", controls, "미니맵", NCStyle.FontGuide, NCStyle.Text, TextAlignmentOptions.Left, FontStyles.Bold);
+        NCUiKit.Place(tabText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(250f, -36f), new Vector2(100f, 34f));
     }
 
     private static void HideUnused(GameObject art)
