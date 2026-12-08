@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// 타이틀 화면(UI 기획서 03장, SCR-01) 버튼 동작. NCMainView와 같은 오브젝트(UI_Main 루트)에 붙인다.
 ///  - MAIN-01 게임 시작 → 게임 씬(NC_Game) 로드. 두 번 눌러도 한 번만 로드한다.
-///  - MAIN-02 설정     → 설정 화면이 아직 없어 눌러도 아무 일도 없다(OnSetting에 나중에 연결).
+///  - MAIN-02 설정     → 타이틀 전용 설정창 UI_Option_M(Resources/UI/Scenes)을 타이틀 위에 띄운다.
+///                       [돌아가기]로 창을 닫는다(나가기 버튼이 있으면 같이 닫기). 음량 슬라이더는 NCAudioSettings.
 ///  - MAIN-03 종료     → 프로그램 종료. (기획서의 "종료 확인 팝업"은 팝업 UI가 생기면 추가)
 /// 버튼은 화면 전환만 요청하고 게임 상태는 만들지 않는다(기획서 03장 프로그래밍 기준).
 /// </summary>
@@ -14,7 +15,10 @@ public class NCMainScreen : MonoBehaviour
     [Tooltip("게임 시작 시 불러올 씬 이름 (Build Profiles에 등록되어 있어야 함)")]
     [SerializeField] private string _gameSceneName = "NC_Game";
 
+    private const string OptionPath = "UI/Scenes/UI_Option_M"; // 타이틀 전용 설정창(나가기 버튼 없음)
+
     private NCMainView _view;
+    private NCOptionView _option; // 설정창(처음 누를 때 만든다)
     private bool _loading; // 게임 시작을 이미 눌렀는지 (중복 로드 방지)
 
     private void Awake()
@@ -37,10 +41,33 @@ public class NCMainScreen : MonoBehaviour
         if (_view.SettingButton != null) _view.SettingButton.onClick.RemoveListener(OnSetting);
     }
 
-    // MAIN-02 설정 — 설정 화면(SCR-07)이 생기면 여기서 연다. 지금은 아무 일도 하지 않는다.
+    // MAIN-02 설정 — 설정창을 맨 위에 띄운다. 켜질 때 프리팹 Animator가 열림 연출을 재생한다.
     private void OnSetting()
     {
-        // TODO: 설정 화면 열기 (음량·조작 안내, 닫으면 메인으로 복귀)
+        if (_option == null)
+        {
+            _option = NCUiKit.InstantiateView<NCOptionView>(OptionPath, (RectTransform)transform);
+            if (_option == null)
+            {
+                return;
+            }
+
+            if (_option.ContinueButton != null) _option.ContinueButton.onClick.AddListener(CloseSetting);
+            if (_option.ExitButton != null) _option.ExitButton.onClick.AddListener(CloseSetting);
+            NCMenuScreen.BindVolume(_option.BgmSlider, NCAudioSettings.Bgm, v => NCAudioSettings.Bgm = v);
+            NCMenuScreen.BindVolume(_option.EffectSlider, NCAudioSettings.Effect, v => NCAudioSettings.Effect = v);
+        }
+
+        _option.transform.SetAsLastSibling();
+        _option.gameObject.SetActive(true);
+    }
+
+    private void CloseSetting()
+    {
+        if (_option != null)
+        {
+            _option.gameObject.SetActive(false);
+        }
     }
 
     // MAIN-01 게임 시작
