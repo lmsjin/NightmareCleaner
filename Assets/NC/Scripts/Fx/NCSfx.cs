@@ -8,6 +8,11 @@ public enum NCSfxKind
     Hurt,     // 내가 맞음
     Death,    // 내가 사망
     GhostHit, // 다른 사람이 유령을 맞힘
+    ZoneEnter,  // 내가 점령지에 들어감
+    ZoneTake,   // 우리 팀이 중앙을 차지
+    ZoneLose,   // 상대가 중앙을 빼앗음
+    GhostWarn,  // 유령 예고
+    GhostSpawn, // 유령 무리 등장
 }
 
 /// <summary>
@@ -25,7 +30,8 @@ public static class NCSfx
     private const float PitchJitter = 0.05f;
     private const int VoiceCount = 12;
 
-    private static readonly float[] KindVolumes = { 0.35f, 0.55f, 0.55f, 0.6f, 0.25f };
+    private static readonly float[] KindVolumes = { 0.35f, 0.55f, 0.55f, 0.6f, 0.25f, 0.4f, 0.55f, 0.55f, 0.6f, 0.6f };
+    private const int FirstAlertKind = (int)NCSfxKind.ZoneEnter; // 여기부터는 알림음: 음 높이를 흔들지 않는다
 
     private static AudioClip[] _shots;
     private static AudioClip[] _kinds;
@@ -40,7 +46,7 @@ public static class NCSfx
         _shots ??= Load("shot_1", "shot_2", "shot_3");
         _overcharged ??= Load("shot_over_1", "shot_over_2");
 
-        _kinds ??= Load("hit", "kill", "hurt", "death", "ghost_hit");
+        _kinds ??= Load("hit", "kill", "hurt", "death", "ghost_hit", "zone_enter", "zone_take", "zone_lose", "ghost_warn", "ghost_spawn");
 
         // 씬을 다시 부르면 이전 AudioSource가 파괴된다.
         if (_voices != null && _voices[0] != null)
@@ -108,18 +114,18 @@ public static class NCSfx
         int index = (int)kind;
         if (index < _kinds.Length && scale > 0.001f)
         {
-            PlayClip(_kinds[index], KindVolumes[index] * scale, pan);
+            PlayClip(_kinds[index], KindVolumes[index] * scale, pan, index < FirstAlertKind);
         }
     }
 
-    private static void PlayClip(AudioClip clip, float volume, float pan)
+    private static void PlayClip(AudioClip clip, float volume, float pan, bool jitter = true)
     {
         AudioSource voice = _voices[_nextVoice];
         _nextVoice = (_nextVoice + 1) % VoiceCount;
         voice.clip = clip;
         voice.volume = volume * NCAudioSettings.Effect; // 설정창 효과음 음량
         voice.panStereo = pan;
-        voice.pitch = 1f + Random.Range(-PitchJitter, PitchJitter);
+        voice.pitch = jitter ? 1f + Random.Range(-PitchJitter, PitchJitter) : 1f;
         voice.Play();
     }
 

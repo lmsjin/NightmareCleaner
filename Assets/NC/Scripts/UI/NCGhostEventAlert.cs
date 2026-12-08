@@ -97,11 +97,12 @@ public class NCGhostEventAlert
         if (warning)
         {
             ShowWarning(session, camp);
-            Announce(1000 + session.EventCamp);
+            Announce(1000 + session.EventCamp, NCSfxKind.GhostWarn);
         }
         else if (active)
         {
             ShowSpawn(session, camp);
+            Announce(2000 + session.EventCamp, NCSfxKind.GhostSpawn);
         }
     }
 
@@ -236,8 +237,8 @@ public class NCGhostEventAlert
         return front;
     }
 
-    /// <summary>예고 순간에 한 번 소리를 낸다.</summary>
-    private void Announce(int key)
+    /// <summary>예고·등장 순간에 한 번 소리를 낸다.</summary>
+    private void Announce(int key, NCSfxKind sound)
     {
         if (key == _seenKey)
         {
@@ -245,7 +246,7 @@ public class NCGhostEventAlert
         }
 
         _seenKey = key;
-        NCUi.PlaySound(NCSound.Tick);
+        NCSfx.Play(sound);
     }
 
     private static Sprite _triangle;

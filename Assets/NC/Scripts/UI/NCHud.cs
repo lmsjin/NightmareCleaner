@@ -58,7 +58,6 @@ public class NCHud
 
     // 값이 바뀔 때만 글자를 새로 만든다(매 프레임 문자열 생성 방지).
     private int _shownSeconds = -1;
-    private int _shownZone = -1;
     private int _shownCountdown = -1;
     private int _shownRespawn = -1;
 
@@ -75,6 +74,9 @@ public class NCHud
     private readonly TextMeshProUGUI _possessText;
     private readonly NCCaptureBar _captureBar; // 점령 진행 게이지(점령 상태 글자 밑에 깔림)
     private int _shownZoneKey = int.MinValue;
+    private const float ZoneSoundRearmSeconds = 0.5f; // 연출 상수(판정 아님)
+    private bool _zoneSoundArmed;
+    private float _outOfZoneSince = -1f;
     private int _shownPossessKey = -1;
     private int _seenFlips = -1;
     private bool _seenOvertime;
@@ -385,7 +387,6 @@ public class NCHud
             _zoneText.text = zoneReady ? ZoneLabel(session.Zone, owner, onHold) : ZoneLabel(session.Zone);
         }
 
-        int zone = (int)session.Zone;
         Color color = session.Zone == NCZoneState.Contested ? NCStyle.Danger
             : zoneReady && owner.Owner >= 0 ? NCStyle.TeamColor(owner.Owner) : NCSession.ZoneColor(session.Zone);
         if (zoneReady && (owner.Overtime || onHold))
@@ -400,16 +401,34 @@ public class NCHud
         }
 
         _zoneText.color = color;
-
-        if (zone != _shownZone)
+        // 점령 상태가 바뀔 때 내던 클릭음은 없앴다(2026-12-08, 버튼 클릭음 NCUiClick으로). 대신 내가 구역에 들어간 순간만 소리.
+        NCPlayer me = NCPlayer.Local;
+        // 경계에서 들락날락해도 한 번만: 구역 밖에 ZoneSoundRearmSeconds 이상 있어야 다시 울린다.
+        bool inZone = session.IsPlaying && me != null && me.Health.IsDown == false && session.IsInZone(me.transform.position);
+        if (inZone)
         {
-            bool first = _shownZone < 0;
-            _shownZone = zone;
-
-            if (first == false && session.IsPlaying)
+            if (_zoneSoundArmed)
             {
-                NCUi.PlaySound(NCSound.Tick);
+                NCSfx.Play(NCSfxKind.ZoneEnter);
             }
+
+            _zoneSoundArmed = false;
+            _outOfZoneSince = -1f;
+        }
+        else if (session.IsPlaying == false || me == null || me.Health.IsDown)
+        {
+            // 경기 시작 때 이미 구역에 있거나, 구역에서 쓰러졌다 부활하는 첫 프레임(옛 위치)에는 울리지 않는다
+            _zoneSoundArmed = false;
+            _outOfZoneSince = -1f;
+        }
+        else
+        {
+            if (_outOfZoneSince < 0f)
+            {
+                _outOfZoneSince = Time.time;
+            }
+
+            _zoneSoundArmed |= Time.time - _outOfZoneSince >= ZoneSoundRearmSeconds;
         }
 
         int possessKey = 0;
@@ -545,7 +564,7 @@ public class NCHud
             {
                 bool ours = NCPlayer.Local == null || NCPlayer.Local.Team == zone.Owner;
                 ShowMessage(ours ? "중앙을 차지했습니다!" : $"{NCStyle.TeamSubject(zone.Owner)} 중앙을 빼앗았습니다", ours ? NCStyle.TeamColor(zone.Owner) : NCStyle.Danger);
-                NCUi.PlaySound(NCSound.Tick);
+                NCSfx.Play(ours ? NCSfxKind.ZoneTake : NCSfxKind.ZoneLose);
             }
 
             if (playing && zone.Overtime && _seenOvertime == false)
