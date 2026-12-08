@@ -48,6 +48,10 @@ public class NCHud
     private readonly TextMeshProUGUI _messageText;
     private readonly Image _messageAccent;
     private float _messageUntil;
+    private float _messageShownAt;
+    // 한꺼번에 생긴 알림(예: 가로챔과 점령 교체)이 서로 덮지 않게 줄 세운다. 긴 설명을 두 번에 나눠 띄울 때도 쓴다.
+    private readonly Queue<KeyValuePair<string, Color>> _pendingMessages = new Queue<KeyValuePair<string, Color>>();
+    private const int MaxPendingMessages = 3;
 
     private readonly NCMinimap _minimap;
     private readonly NCHitFeedback _hitFeedback;
@@ -116,6 +120,8 @@ public class NCHud
         NCUiKit.Place(_zoneText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(460f, 36f));
         _possessText = NCUiKit.NewText("PossessText", _timeText.transform.parent, "", NCStyle.FontGuide * 0.85f, NCStyle.GhostTelegraph, style: FontStyles.Bold);
         NCUiKit.Place(_possessText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -54f), new Vector2(460f, 30f));
+        FitOneLine(_zoneText);
+        FitOneLine(_possessText);
         // 유령 이벤트 배너는 시간 칸이 든 아트 패널(축소됨)이 아니라 HUD 루트 기준으로 둔다
         _ghostAlert = new NCGhostEventAlert(root, _view.GhostWarningPanel, _view.GhostSpawnPanel);
         _dominanceA = new DominanceBar(_view, 0);
@@ -123,10 +129,13 @@ public class NCHud
 
         // 알림
         RectTransform message = NCUiKit.NewPanel("Message", root, deep: true);
-        NCUiKit.Place(message, new Vector2(0.5f, 1f), new Vector2(0f, -312f), new Vector2(520f, 60f)); // 유령 예고 패널(UI_Entry, 아래 끝 약 -266) 바로 아래. 더 내리면 머리 위 탄창 숫자를 가린다
+        NCUiKit.Place(message, new Vector2(0.5f, 1f), new Vector2(0f, -312f), new Vector2(640f, 60f)); // 유령 예고 패널(UI_Entry, 아래 끝 약 -266) 바로 아래. 더 내리면 머리 위 탄창 숫자를 가린다
         _messageAccent = message.Find("Frame").GetComponent<Image>();
         _messageText = NCUiKit.NewText("Text", message, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
         NCUiKit.Stretch(_messageText.rectTransform);
+        _messageText.rectTransform.offsetMin = new Vector2(20f, 0f);
+        _messageText.rectTransform.offsetMax = new Vector2(-20f, 0f);
+        FitOneLine(_messageText);
         _message = message.gameObject.AddComponent<CanvasGroup>();
         _message.alpha = 0f;
 
@@ -296,6 +305,12 @@ public class NCHud
         }
 
         DetectEvents(session, playing);
+        if (_pendingMessages.Count > 0 && Time.time - _messageShownAt >= NCBalance.Get.messageMinSeconds)
+        {
+            KeyValuePair<string, Color> next = _pendingMessages.Dequeue();
+            DisplayMessage(next.Key, next.Value);
+        }
+
         _message.alpha = Mathf.MoveTowards(_message.alpha, Time.time < _messageUntil ? 1f : 0f, Time.deltaTime * 6f);
     }
 
@@ -492,7 +507,7 @@ public class NCHud
     {
         if (playing && _wasPlaying == false)
         {
-            ShowMessage("중앙을 차지하세요! 구역 주인 팀만 지배율이 오릅니다", NCStyle.Brass);
+            ShowMessage("중앙을 차지하세요!", NCStyle.Brass, "구역 주인 팀만 지배율이 오릅니다");
         }
 
         foreach (NCGhostCamp camp in NCGhostCamp.All)
@@ -530,7 +545,7 @@ public class NCHud
                 bool ours = NCPlayer.Local == null || NCPlayer.Local.Team == team;
                 string who = NCStyle.TeamName(team);
                 string text = camp.ClearStolen
-                    ? $"가로챔! {who}이 유령 무리를 빼앗아 빙의"
+                    ? $"가로챔! {who} 빙의 획득"
                     : $"{who} 유령 무리 전멸 · 빙의 {NCBalance.Get.possessSeconds:0}초";
                 ShowMessage(text, ours ? NCStyle.TeamColor(team) : NCStyle.Danger);
                 NCUi.PlaySound(NCSound.Reward);
@@ -553,7 +568,7 @@ public class NCHud
 
             if (playing && zone.Overtime && _seenOvertime == false)
             {
-                ShowMessage("연장전! 지고 있는 팀이 구역에 있는 동안 계속됩니다", NCStyle.Danger);
+                ShowMessage("연장전!", NCStyle.Danger, "지고 있는 팀이 구역에 있으면 계속");
                 NCUi.PlaySound(NCSound.Reward);
             }
 
@@ -598,8 +613,53 @@ public class NCHud
 
     private void ShowMessage(string text, Color accent)
     {
+        ShowMessage(text, accent, null);
+    }
+
+    /// <summary>한 줄로 두고, 칸보다 길면 글자를 줄인다(최대는 지금 크기, 최소 60%).</summary>
+    private static void FitOneLine(TextMeshProUGUI text)
+    {
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.enableAutoSizing = true;
+        text.fontSizeMax = text.fontSize;
+        text.fontSizeMin = text.fontSize * 0.6f;
+    }
+
+    /// <summary>
+    /// 알림을 띄운다. 앞 알림이 messageMinSeconds도 안 보였으면 줄을 세웠다가 이어서 띄운다.
+    /// follow가 있으면 이 알림 뒤에 같은 색으로 이어서 띄운다(칸에 한 줄씩 들어가게).
+    /// </summary>
+    private void ShowMessage(string text, Color accent, string follow)
+    {
+        bool busy = Time.time < _messageUntil && Time.time - _messageShownAt < NCBalance.Get.messageMinSeconds;
+        if (busy || _pendingMessages.Count > 0)
+        {
+            Enqueue(text, accent);
+        }
+        else
+        {
+            DisplayMessage(text, accent);
+        }
+
+        if (follow != null)
+        {
+            Enqueue(follow, accent);
+        }
+    }
+
+    private void Enqueue(string text, Color accent)
+    {
+        if (_pendingMessages.Count < MaxPendingMessages)
+        {
+            _pendingMessages.Enqueue(new KeyValuePair<string, Color>(text, accent));
+        }
+    }
+
+    private void DisplayMessage(string text, Color accent)
+    {
         _messageText.text = text;
         _messageAccent.color = accent;
+        _messageShownAt = Time.time;
         _messageUntil = Time.time + NCBalance.Get.messageSeconds;
     }
 
@@ -611,6 +671,9 @@ public class NCHud
     /// </summary>
     private class DominanceBar
     {
+        private readonly TextMeshProUGUI _name; // "1P" 글자(아트). 2:2면 "1팀"
+        private readonly int _slot;
+        private int _shownTeamSize = -1;
         private readonly TextMeshProUGUI _text;
         private readonly RectTransform _fill;
         private readonly Image _fillImage;
@@ -619,6 +682,8 @@ public class NCHud
 
         public DominanceBar(NCEntryView view, int slot)
         {
+            _slot = slot;
+            _name = view.SideName(slot);
             _text = view.DominanceText(slot);
             _fill = view.DominanceFill(slot);
 
@@ -633,6 +698,13 @@ public class NCHud
 
         public void Show(int percent, float ratio)
         {
+            int teamSize = NCBalance.Get.teamSize; // 방마다 같지만 시험 중 바뀔 수 있어 바뀔 때만 다시 쓴다
+            if (_name != null && teamSize != _shownTeamSize)
+            {
+                _shownTeamSize = teamSize;
+                _name.text = NCStyle.TeamName(_slot);
+            }
+
             if (_text != null && percent != _shown)
             {
                 _shown = percent;

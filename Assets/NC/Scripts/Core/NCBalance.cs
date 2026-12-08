@@ -47,6 +47,8 @@ public class NCBalance : ScriptableObject
     [Tooltip("중앙 점령 구역 반경")]
     public float captureRadius = 4f;
     public float messageSeconds = 2f;
+    [Tooltip("알림이 겹칠 때 앞 알림을 최소 이만큼(초) 보여 준 뒤 다음 알림으로 넘긴다")]
+    public float messageMinSeconds = 1.2f;
 
     [Header("점령 — 빼앗기 → 쌓기 (2026-12-08 재설계)")]
     [Tooltip("중립 구역을 한 팀만 서서 처음 차지하는 데 걸리는 시간(초)")]

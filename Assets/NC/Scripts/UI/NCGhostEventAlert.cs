@@ -17,6 +17,7 @@ public class NCGhostEventAlert
     // 가장자리에 붙이면 지배율 바·예고 패널·미니맵과 겹쳐서다.
     private const float OrbitRadiusX = 300f;      // 가로는 넓게: 대각선일 때 머리 위 체력·탄창 표시와 겹치지 않게
     private const float OrbitRadiusY = 230f;
+    private const float TopReserve = 190f;        // 화면 위쪽 이만큼(캔버스 단위)은 시간·점령 상태 줄 자리라 표식을 그 아래로 내린다(2026-12-08)
     private const float ViewInset = 90f;          // 방 중심이 화면 가장자리에서 이만큼 안쪽에 보이면 방 위에 ▼ 표식
     private const float OnScreenLift = 70f;       // ▼ 표식을 방 중심보다 위로
     private const float FollowHeight = 1f;        // 캐릭터 기준점(가슴 높이)
@@ -202,6 +203,8 @@ public class NCGhostEventAlert
             position = origin + new Vector2(dir.x * OrbitRadiusX, dir.y * OrbitRadiusY);       // 아니면 내 캐릭터 둘레에서 방 쪽을 가리킨다
             angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
         }
+
+        position.y = Mathf.Min(position.y, full.yMax - TopReserve);
 
         // 표식 기준점이 캔버스 가운데라 그 기준 위치로 바꿔 넣는다.
         _pointer.anchoredPosition = position - full.center;

@@ -18,7 +18,7 @@
 | **점령 규칙**(2026-12-08 재설계) | 혼자 서 있으면 오름 | `Core/NCZone`(Session 오브젝트): 주인 없는 구역은 한 팀만 `zoneNeutralCaptureSeconds` 3초, 상대 구역은 `zoneCaptureSeconds` 5초 서 있어야 빼앗음(상대 진행분은 먼저 깎음, 비우면 초당 0.35 감소). **지배율은 주인 팀만** 오름(구역을 비워도, 대치 중엔 정지). 빙의 유령도 구역 인원으로 셈. 원 색 = 주인 팀 색 |
 | **연장전**(2026-12-08) | 무승부 | 시간 종료 때 지고 있는 팀이 구역에 있으면(동점이면 늘) 계속, 비운 채 `overtimeGraceSeconds` 2초 지나면 앞선 팀 승(`NCEndCause.Overtime`). `overtimeMaxSeconds` 60초면 앞선 팀, 동점이면 구역 주인 승. 둘 다 없을 때만 무승부 |
 | **빙의**(2026-12-08, 바론 방식) | 마리당 지배율 | 유령 무리를 전멸시킨(막타) 팀에게 **같은 편 유령 하나**(`possess*`: 30초·체력 220·속도 3.6·접촉 14). 감지 8 안의 보이는 적을 쫓고, 없으면 점령지로 가서 팀 인원으로 선다. 아군 탄에 안 맞고 아군을 안 때림. 팀마다 하나(새로 얻으면 교체). 그 팀이 무리에 준 피해가 `stealDamageShare` 50% 미만이면 "가로챔!" 알림(`NCGhostCamp.ClearCount/ClearTeam/ClearStolen`). `NCGhost.Team`(-1 중립) |
-| **정전**(2026-12-08) | 없음 | 무리가 남아 있는 방은 어둠 판(`Fx/NCBlackout` + 셰이더 `NC/Darkness`, 재질 `Resources/Fx/NC_Darkness`)으로 덮음(내 화면만, 판정 아님). **우리 팀** 손전등(조준 방향 8m·반각 30°)·몸 둘레 1.4m·누구든 쏜 자리(총구 불빛 0.7초)만 뚫림. 어둠 속 적은 머리 위 표시도 숨김(`NCBlackout.IsConcealed`). 전멸하면 불이 켜짐 |
+| **정전**(2026-12-08) | 없음 | 무리가 남아 있는 방은 어둡게(`Fx/NCBlackout` + 셰이더 `NC/Darkness`, 재질 `Resources/Fx/NC_Darkness`, 내 화면만, 판정 아님). **깊이 기반 어둠 상자**: 방 상자를 그리고 깊이 텍스처로 실제 보이는 표면 위치를 되살려, 그 방 바닥 메시 모양 마스크(캠프 영역 ±2.5m로 자름, 처음 정전 때 한 번 만듦) 안의 표면만 어둡게(벽 안쪽 면 포함, 높이 6.0까지라 벽 윗면은 밝음). URP Depth Texture 필요. 예전 "방 위 2.3m 판"은 비스듬한 카메라에서 어긋나 보여 바꿈(커밋 `21d8fce`에 있음). **우리 팀** 손전등(조준 방향 8m·반각 30°)·몸 둘레 1.4m·누구든 쏜 자리(총구 불빛 0.7초)만 뚫림. 어둠 속 적은 머리 위 표시도 숨김(`NCBlackout.IsConcealed`). 전멸하면 불이 켜짐 |
 | **역할 3종**(2026-12-08) | 없음 | `NCPlayer.Role`, 대기실에서 준비 전 1·2·3 키(`RpcSetRole`). CSV 기본값에 곱하는 배율(`NCBalance.vanguard/marksman/hunter`): 돌격(체력 1.25·산탄 5발 26°·사거리 0.6), 사수(체력 0.8·피해 1.7·사거리 1.45·탄속 1.5), 사냥꾼(체력 0.9·속도 1.12·유령 피해 2.2). 허수아비는 슬롯 % 3 |
 | 캠프 | 3곳 | 6곳(스폰 방 제외): 가운데 줄 `Camp_북쪽`·`Camp_연회장`(남쪽 복도)(기본 고정), 좌우 짝 `Camp_북서`/`Camp_북동`·`Camp_남서`/`Camp_남동`(짝끼리 빠른·탱커를 무작위로 나눔. 짝이 살아 있으면 반대 종류). 화면 이름은 캠프의 `label` 필드 |
 | 유령 | 캠프마다 고정 종류 | 기본 5·빠른 3·탱커 1(체력 40/60/200, 피해 8/10/20, 속도 2.5/4/2). **공격은 몸이 닿으면 즉시 피해**(유령 반경 + 플레이어 반경 = 0.8/0.75/1.0, 준비 동작 없음), 닿아 있는 동안 `contactInterval` 1/0.8/1.4초마다 다시 피해, 때린 뒤에도 멈추지 않고 계속 쫓음(2026-12-01, 예전 "준비 후 한 대·공격 후 멈춤"은 커밋 `497004d`에 있음). 대기 중에 닿아도 그 플레이어를 쫓음. 개별 처치 시 막타 생존자 회복 5/8/20. 감지 6. 추적 중에는 방 경계 밖 3m(`ghostChaseMargin`)까지 따라가고, 목표를 놓치면 1.5초 그 자리에서 다시 찾은 뒤 복귀. **복귀 중에도 맞으며** 초당 최대 체력의 25%씩 차고 도착하면 가득 참(무적 아님) |
@@ -64,7 +64,7 @@
 | `Player/NCDummyBrain` | 솔로 테스트 허수아비의 입력 계산(Host 전용, Tick 기반이라 Random 안 씀, 목표는 가장 가까운 상대 팀). 허수아비는 조종자 없는 진짜 `NC_Player`(`NCPlayer.IsDummy`), 입력은 `NCPlayer.TryGetInput`으로 받는다 |
 | `Core/NCSession` | 경기 단계, 점령, 지배율(팀 2칸), 승패(`WinnerTeam`), 초기화, 결과 통계(개인 4칸, 판정에 쓰지 않음) |
 | `Core/NCZone` | 점령지 주인·빼앗기 진행도·연장전(2026-12-08). Session 오브젝트에 NCSession과 함께 붙음. `NCSession.TickMatch` ④·⑤가 `ServerTick`·`ServerOvertime`을 부름 |
-| `Fx/NCBlackout` | 정전 연출(내 화면만): 무리가 있는 방 위 어둠 판, 우리 팀 손전등·총구 불빛 전역 값(`_NCLightPos` 등), 어둠 속 적 숨김 판단 `IsConcealed`. `NCHud.LateTick`이 부름, 총구 불빛은 `NCBulletSystem.RpcFire`가 알림 |
+| `Fx/NCBlackout` | 정전 연출(내 화면만): 무리가 있는 방의 깊이 기반 어둠 상자(방 바닥 모양 마스크 `RoomMask`, 바닥은 캠프 가운데 아래 가장 낮은 메시 충돌체), 어둠 판단 `IsDark`도 같은 마스크, 우리 팀 손전등·총구 불빛 전역 값(`_NCLightPos` 등), 어둠 속 적 숨김 판단 `IsConcealed`. `NCHud.LateTick`이 부름, 총구 불빛은 `NCBulletSystem.RpcFire`가 알림 |
 | `Core/NCLauncher` | 방 생성·참가, 플레이어 생성, 입력 수집 |
 | `Player/NCPlayer` | 슬롯, 이동, 대쉬, 조준, 스폰 이동 |
 | `Player/NCPlayerVisual` | 플레이어 외형 연출(모든 화면). 모델 `NC_Player/Body/Model`(FBX `NC/Resources/FBX/Character`, 키 1.6, 머티리얼 `FBX/Character/Materials/M_Character`(URP Lit). FBX 기본은 `M_Character_Unlit`), Animator `FBX/Character/Animators/Player.controller`의 상태(Idle·Walk·Shot·Reload·BeShot·Down·DownWait·Restart)를 코드가 CrossFade한다. 우선순위: 쓰러짐 → 일어남 → 재장전 → 사격(과충전 포함) → 피격 → 걷기/대기. FBX의 `clean` 클립은 쓰지 않는다. 발사는 `NCGun.ShotCount`, 피격은 `NCHealth.HitCount`로 안다. 색은 텍스처 위 틴트: 평소 `slot1Tint`/`slot2Tint`(NC_Player 인스펙터, UI 슬롯색과 별개), 피격 빨강, 쓰러짐 어둡게 |
@@ -114,7 +114,7 @@ WASD 이동 · 마우스 우클릭 대쉬(이동 키 방향, 없으면 마우스
 - 수치 하드코딩 금지. `NCBalance`에 필드를 추가한다. C# 기본값을 바꿔도 기존 에셋 값은 남으므로 에셋도 확인한다.
 - **수치는 `Data_Table.CSV`에서 고친다**(팀 방식, 2026-11-30). CSV에 있는 항목은 에셋 값을 덮어쓰므로 에셋을 고쳐도 반영되지 않는다. CSV를 고친 뒤 플레이를 다시 시작해야 반영된다(플레이 중 즉시 반영 안 됨). CSV에 없는 항목(soloTest, 유령 이벤트, 탄환 튕김, 보상 등)은 에셋에서 고친다. 새 필드를 CSV에 넣을 때는 "Unity 필드명"을 정확히 쓴다(없는 이름은 콘솔에 `[Data_Table]` 오류가 나고 그 행은 무시된다).
   - CSV에 있는 항목: 플레이어 체력·이동, 사격(피해·간격·탄속·사거리·탄창·재장전), 과충전, 경기 시간·지배율 증가·카운트다운, 부활·보호·회복, 점령 반경, 캠프 재등장, 유령 감지·추적 여유, 유령 3종의 count·hp·speed·damage·contactInterval·radius·bodyScale, 판정 반경, 대쉬, 안내 메시지 시간
-  - 에셋에만 있는 항목: `soloTest`·`soloDummy`·`dummy*`, `ghostEvent*`·유령 `eventBonus`·`killHeal`, `ghostLostSeconds`·`ghostReturnHealPerSecond`, `bulletBounces`·`bounceDamageMultiplier`, `spectateDelaySeconds`, 보상(`speedReward*`·`healthReward*`)
+  - 에셋에만 있는 항목: `messageMinSeconds`(알림 줄 세우기), `soloTest`·`soloDummy`·`dummy*`, `ghostEvent*`·유령 `eventBonus`·`killHeal`, `ghostLostSeconds`·`ghostReturnHealPerSecond`, `bulletBounces`·`bounceDamageMultiplier`, `spectateDelaySeconds`, 보상(`speedReward*`·`healthReward*`)
 - 씬을 통째로 다시 만드는 도구는 제거했다(수작업 가구 배치 보호). 씬은 에디터에서 직접 고친다.
 - 맵·가구 모델은 Read/Write가 켜져 있어야 한다(실행 중 NavMesh 굽기). `Assets/Map`, `NC/Resources/Asset/Meshes`는 `NCMapMeshImporter`가 자동으로 켠다. 다른 폴더에 두면 직접 켠다.
 - UI에 새 글자를 쓰면 `NCUi.Glyphs`에 추가한다.

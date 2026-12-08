@@ -28,6 +28,9 @@ public class NCEntryView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI _dominanceText2P;
     [Tooltip("2P 지배율 채움 바 (2P_panel/…/CapturePercentage_Full)")]
     [SerializeField] private RectTransform _dominanceFill2P;
+    [Tooltip("1P·2P 이름 글자 (…_panel/Player_index_text) — 2:2에서는 1팀·2팀으로 바꾼다")]
+    [SerializeField] private TextMeshProUGUI _sideName1P;
+    [SerializeField] private TextMeshProUGUI _sideName2P;
 
     [Header("조작 안내 (카운트다운에만 보임)")]
     [Tooltip("기본 조작 안내 (ControlsGuide_panel)")]
@@ -51,6 +54,7 @@ public class NCEntryView : MonoBehaviour
     public TextMeshProUGUI TimeText => _timeText;
     public TextMeshProUGUI DominanceText(int slot) => slot == 0 ? _dominanceText1P : _dominanceText2P;
     public RectTransform DominanceFill(int slot) => slot == 0 ? _dominanceFill1P : _dominanceFill2P;
+    public TextMeshProUGUI SideName(int slot) => slot == 0 ? _sideName1P : _sideName2P;
     public GameObject Controls => _controls;
     public GameObject AmmoPanel => _ammoPanel;
     public GameObject EffectPanel => _effectPanel;
@@ -73,6 +77,8 @@ public class NCEntryView : MonoBehaviour
         Set(ref _dominanceFill1P, Top + "1P_panel/CapturePercentage_Background (1)/CapturePercentage_Full", overwrite);
         Set(ref _dominanceText2P, Top + "2P_panel/CapturePercentage_text", overwrite);
         Set(ref _dominanceFill2P, Top + "2P_panel/CapturePercentage_Background (1)/CapturePercentage_Full", overwrite);
+        Set(ref _sideName1P, Top + "1P_panel/Player_index_text", overwrite);
+        Set(ref _sideName2P, Top + "2P_panel/Player_index_text", overwrite);
 
         SetObject(ref _controls, "ControlsGuide_panel", overwrite);
 

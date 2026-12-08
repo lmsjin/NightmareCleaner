@@ -23,6 +23,7 @@ MonoBehaviour:
   dominancePerSecond: 1
   captureRadius: 4
   messageSeconds: 2
+  messageMinSeconds: 1.2
   zoneNeutralCaptureSeconds: 3
   zoneCaptureSeconds: 5
   zoneCaptureDecayPerSecond: 0.35

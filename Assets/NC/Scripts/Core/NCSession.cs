@@ -699,10 +699,10 @@ public class NCSession : NetworkBehaviour
 
     // 점령지 표시 연출(판정 아님). 원판·테두리는 카펫 위를 덮어서, 중립(흰색)일 땐 카펫이 흰 막처럼 보였다
     // → 중립이면 둘 다 숨기고(점령 범위는 카펫 자체로 보임) 점령·대치일 때만 색을 깐다(2026-12-07).
-    private const float RingAlpha = 0.3f;
-    private const float GlowAlpha = 0.15f;
+    private const float RingAlpha = 0.85f; // 2026-12-08: 빨간 카펫 위에서 0.3은 거의 안 보여 올렸다(원 색이 곧 구역 주인 표시)
+    private const float GlowAlpha = 0.22f;
 
-    // 2026-12-08: 원 색은 구역 주인 팀 색(빼앗기 → 쌓기). 대치 중이면 위험색, 주인 없이 아무도 없으면 숨김.
+    // 2026-12-08: 원 색은 구역 주인 팀 색(빼앗기 → 쌓기). 대치 중이면 흰 테두리만(빨간 카펫 위에서 빨강은 안 보임), 주인 없이 아무도 없으면 숨김.
     public override void Render()
     {
         NCZone zone = NCZone.Instance;
@@ -715,12 +715,13 @@ public class NCSession : NetworkBehaviour
 
         _shownZone = key;
         bool contested = Zone == NCZoneState.Contested;
-        Color color = contested ? NCStyle.Danger : (owner >= 0 ? NCStyle.TeamColor(owner) : ZoneColor(Zone));
+        Color color = contested ? NCStyle.Text : (owner >= 0 ? NCStyle.TeamColor(owner) : ZoneColor(Zone));
         bool neutral = contested == false && owner < 0 && Zone == NCZoneState.Empty;
 
         foreach (Renderer r in _zoneRenderers)
         {
-            color.a = neutral ? 0f : (r.name == "Ring" ? RingAlpha : GlowAlpha);
+            bool ring = r.name == "Ring";
+            color.a = neutral || (contested && ring == false) ? 0f : (ring ? RingAlpha : GlowAlpha);
             NCFx.SetColor(r, color);
         }
     }
