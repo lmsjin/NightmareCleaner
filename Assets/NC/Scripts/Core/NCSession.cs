@@ -36,12 +36,14 @@ public enum NCEndCause
     TimeUp,
     Draw,
     OpponentLeft,
+    Overtime, // 연장전 끝에 지배율 우세
 }
 
 /// <summary>
 /// 1:1·2:2 점령전 한 경기를 확정하는 호스트 관리자(씬 배치 NetworkObject).
 ///  대기실 → 카운트다운 → 진행 → 결과 → 대기실
 /// 한 Tick 순서(기획서 12장): 피해·사망 → 캠프 보상 → 점령 인원 → 지배율 → 100%·시간 → 결과 1회.
+/// 2026-12-08 재설계: 지배율은 구역 주인 팀만 오르고(NCZone), 시간이 끝나도 지고 있는 팀이 구역에 있으면 연장전.
 /// 플레이어 이동·사격 뒤에 돌도록 실행 순서를 늦춘다.
 /// </summary>
 [DefaultExecutionOrder(1000)]
@@ -83,8 +85,6 @@ public class NCSession : NetworkBehaviour
     [Networked] private TickTimer EventTimer { get; set; }
     [Networked] private int EventCount { get; set; }          // 지금까지 등장시킨 횟수(위치 순서용)
     [Networked] private int EventFirstSide { get; set; }      // 0 = 서쪽 먼저, 1 = 동쪽 먼저
-    /// <summary>이번 무리에서 슬롯별로 받은 지배율(알림용).</summary>
-    [Networked, Capacity(2)] public NetworkArray<float> EventGain => default;
 
     public NCGhostCamp EventCampObject => NCGhostCamp.FindBySortedIndex(EventCamp);
 
@@ -348,7 +348,7 @@ public class NCSession : NetworkBehaviour
             TickEvents();
         }
 
-        // ③ 점령 인원
+        // ③ 점령 인원(빙의 유령도 자기 팀 인원으로 센다)
         bool a = false;
         bool b = false;
 
@@ -365,17 +365,27 @@ public class NCSession : NetworkBehaviour
             b |= player.Team == 1;
         }
 
-        Zone = a && b ? NCZoneState.Contested : (a ? NCZoneState.TeamA : (b ? NCZoneState.TeamB : NCZoneState.Empty));
-
-        // ④ 지배율
-        if (a != b)
+        foreach (NCGhost ghost in NCGhost.All)
         {
-            int slot = a ? 0 : 1;
-            float next = Dominance[slot] + NCBalance.Get.dominancePerSecond * Runner.DeltaTime;
-            Dominance.Set(slot, Mathf.Min(WinDominance, next));
+            if (ghost.IsPossessed && IsInZone(ghost.transform.position))
+            {
+                a |= ghost.Team == 0;
+                b |= ghost.Team == 1;
+            }
         }
 
-        // ⑤ 100% → 시간 종료 순서로 검사
+        Zone = a && b ? NCZoneState.Contested : (a ? NCZoneState.TeamA : (b ? NCZoneState.TeamB : NCZoneState.Empty));
+
+        // ④ 지배율: 구역 주인 팀만 오른다(빼앗기 → 쌓기, NCZone)
+        NCZone zone = NCZone.Instance;
+        int gainTeam = zone != null ? zone.ServerTick(a, b, Runner.DeltaTime) : (a != b ? (a ? 0 : 1) : -1);
+        if (gainTeam >= 0)
+        {
+            float next = Dominance[gainTeam] + NCBalance.Get.dominancePerSecond * Runner.DeltaTime;
+            Dominance.Set(gainTeam, Mathf.Min(WinDominance, next));
+        }
+
+        // ⑤ 100% → 시간 종료(연장전) 순서로 검사
         if (Dominance[0] >= WinDominance)
         {
             Finish(0, NCEndCause.Dominance);
@@ -387,13 +397,26 @@ public class NCSession : NetworkBehaviour
         else if (PhaseTimer.Expired(Runner))
         {
             float diff = Dominance[0] - Dominance[1];
-            if (diff == 0f)
+            int leader = diff > 0f ? 0 : (diff < 0f ? 1 : -1);
+
+            if (zone != null && zone.ServerOvertime(leader, a, b, Runner.DeltaTime))
+            {
+                return; // 연장전 계속
+            }
+
+            bool overtime = zone != null && zone.Overtime;
+            if (leader < 0 && zone != null)
+            {
+                leader = zone.Owner; // 연장전 최대 시간까지 같으면 구역 주인 승리
+            }
+
+            if (leader < 0)
             {
                 Finish(-1, NCEndCause.Draw);
             }
             else
             {
-                Finish(diff > 0f ? 0 : 1, NCEndCause.TimeUp);
+                Finish(leader, overtime ? NCEndCause.Overtime : NCEndCause.TimeUp);
             }
         }
     }
@@ -428,9 +451,6 @@ public class NCSession : NetworkBehaviour
             {
                 camp.ServerClear();
             }
-
-            EventGain.Set(0, 0f);
-            EventGain.Set(1, 0f);
 
             NCGhostCamp next = EventCampObject;
             if (next != null)
@@ -562,18 +582,6 @@ public class NCSession : NetworkBehaviour
         }
     }
 
-    /// <summary>유령 이벤트 점수. 100%를 넘지 않는다. Tick ①(피해) 안에서 불리므로 ④·⑤의 판정 순서는 그대로다.</summary>
-    public void ServerAddDominance(int team, float amount)
-    {
-        if (team < 0 || team > 1 || amount <= 0f || IsPlaying == false)
-        {
-            return;
-        }
-
-        Dominance.Set(team, Mathf.Min(WinDominance, Dominance[team] + amount));
-        EventGain.Set(team, EventGain[team] + amount);
-    }
-
     // ───────── 통계 (Host 전용) ─────────
 
     public void ServerCountShot(int slot) => Shots.Set(slot, Shots[slot] + 1);
@@ -652,8 +660,12 @@ public class NCSession : NetworkBehaviour
 
         for (int team = 0; team < 2; team++)
         {
-            EventGain.Set(team, 0f);
             Dominance.Set(team, 0f);
+        }
+
+        if (NCZone.Instance != null)
+        {
+            NCZone.Instance.ServerReset();
         }
 
         for (int slot = 0; slot < MaxPlayerSlots; slot++)
@@ -690,16 +702,21 @@ public class NCSession : NetworkBehaviour
     private const float RingAlpha = 0.3f;
     private const float GlowAlpha = 0.15f;
 
+    // 2026-12-08: 원 색은 구역 주인 팀 색(빼앗기 → 쌓기). 대치 중이면 위험색, 주인 없이 아무도 없으면 숨김.
     public override void Render()
     {
-        if (_zoneRenderers == null || _shownZone == (int)Zone)
+        NCZone zone = NCZone.Instance;
+        int owner = zone != null && zone.Object != null && zone.Object.IsValid ? zone.Owner : -1;
+        int key = (int)Zone * 4 + owner + 1;
+        if (_zoneRenderers == null || _shownZone == key)
         {
             return;
         }
 
-        _shownZone = (int)Zone;
-        Color color = ZoneColor(Zone);
-        bool neutral = Zone == NCZoneState.Empty;
+        _shownZone = key;
+        bool contested = Zone == NCZoneState.Contested;
+        Color color = contested ? NCStyle.Danger : (owner >= 0 ? NCStyle.TeamColor(owner) : ZoneColor(Zone));
+        bool neutral = contested == false && owner < 0 && Zone == NCZoneState.Empty;
 
         foreach (Renderer r in _zoneRenderers)
         {

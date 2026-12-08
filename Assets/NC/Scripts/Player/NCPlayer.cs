@@ -61,6 +61,9 @@ public class NCPlayer : NetworkBehaviour
     /// <summary>솔로 테스트 허수아비(조종하는 사람 없음, 입력은 Host가 NCDummyBrain으로 계산).</summary>
     [Networked] public NetworkBool IsDummy { get; set; }
 
+    /// <summary>역할(대기실에서 1·2·3으로 고른다, 2026-12-08). 체력·이동·총이 달라진다(NCBalance.GetRole).</summary>
+    [Networked] public NCRole Role { get; set; }
+
     [Networked] private TickTimer DashTimer { get; set; }
     [Networked] public NCReward Reward { get; set; }
     [Networked] private TickTimer RewardTimer { get; set; }
@@ -128,7 +131,7 @@ public class NCPlayer : NetworkBehaviour
         gameObject.layer = Layer;
 
         NCBalance balance = NCBalance.Get;
-        _controller.maxSpeed = balance.playerMoveSpeed;
+        _controller.maxSpeed = balance.MoveSpeedOf(Role);
         _controller.acceleration = 60f;
         _controller.braking = 60f;
         _controller.rotationSpeed = 0f; // 회전은 이동 방향이 아니라 조준 방향으로 직접 한다.
@@ -179,6 +182,11 @@ public class NCPlayer : NetworkBehaviour
             && NCSession.Instance.Object != null && NCSession.Instance.Phase == NCPhase.Lobby)
         {
             Ready = true;
+            NCRole dummyRole = (NCRole)(Slot % 3); // 허수아비는 슬롯마다 다른 역할(1 사수·2 사냥꾼·3 돌격)
+            if (Role != dummyRole)
+            {
+                ServerSetRole(dummyRole);
+            }
         }
 
         bool hasInput = TryGetInput(out NCInput input);
@@ -201,7 +209,7 @@ public class NCPlayer : NetworkBehaviour
         }
 
         // maxSpeed는 네트워크 값이 아니므로 재시뮬레이션에 대비해 매 Tick 다시 정한다.
-        _controller.maxSpeed = balance.playerMoveSpeed * (Reward == NCReward.Speed ? balance.speedRewardMultiplier : 1f);
+        _controller.maxSpeed = balance.MoveSpeedOf(Role) * (Reward == NCReward.Speed ? balance.speedRewardMultiplier : 1f);
 
         if (canAct && IsDashing)
         {
@@ -304,6 +312,25 @@ public class NCPlayer : NetworkBehaviour
         {
             Ready = ready;
         }
+    }
+
+    /// <summary>대기실에서 내 역할을 바꿔 달라고 호스트에게 요청한다(준비 완료 전, 내 플레이어만).</summary>
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    public void RpcSetRole(NCRole role)
+    {
+        NCSession session = NCSession.Instance;
+        if (session != null && session.Phase == NCPhase.Lobby && Ready == false)
+        {
+            ServerSetRole(role);
+        }
+    }
+
+    /// <summary>역할을 바꾸고 체력·탄창을 새 역할 기준으로 채운다. Host 전용(대기실에서만).</summary>
+    private void ServerSetRole(NCRole role)
+    {
+        Role = role;
+        Health.ServerResetFull();
+        Gun.ServerResetAll();
     }
 
     /// <summary>보상 남은 시간(이동 속도·체력 보상만, 그 외 0).</summary>

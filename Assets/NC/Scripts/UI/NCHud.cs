@@ -65,6 +65,15 @@ public class NCHud
     // 유령 이벤트 상태 줄(점령 상태 아래): 예고 중 남은 초 / 진행 중 남은 마릿수
     private readonly NCGhostEventAlert _ghostAlert; // 유령 이벤트 배너·방향 표식
     private readonly NCAimLine _aimLine = new NCAimLine(); // 총구 → 조준점 조준선(내 화면만)
+    private readonly NCBlackout _blackout = new NCBlackout(); // 정전된 방의 어둠(내 화면만)
+
+    // 2026-12-08 재설계: 점령 상태 줄은 주인·빼앗기 진행도·연장전, 그 아래 빙의 유령 남은 시간
+    private readonly TextMeshProUGUI _possessText;
+    private int _shownZoneKey = int.MinValue;
+    private int _shownPossessKey = -1;
+    private int _seenFlips = -1;
+    private bool _seenOvertime;
+    private readonly Dictionary<NCGhostCamp, int> _seenClears = new Dictionary<NCGhostCamp, int>();
 
     public NCHud(RectTransform canvas)
     {
@@ -104,7 +113,9 @@ public class NCHud
         _timeText = _view.TimeText;
         _view.TimeLabel.text = "남은 시간";
         _zoneText = NCUiKit.NewText("ZoneText", _timeText.transform.parent, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
-        NCUiKit.Place(_zoneText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(320f, 36f));
+        NCUiKit.Place(_zoneText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(460f, 36f));
+        _possessText = NCUiKit.NewText("PossessText", _timeText.transform.parent, "", NCStyle.FontGuide * 0.85f, NCStyle.GhostTelegraph, style: FontStyles.Bold);
+        NCUiKit.Place(_possessText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -54f), new Vector2(460f, 30f));
         // 유령 이벤트 배너는 시간 칸이 든 아트 패널(축소됨)이 아니라 HUD 루트 기준으로 둔다
         _ghostAlert = new NCGhostEventAlert(root, _view.GhostWarningPanel, _view.GhostSpawnPanel);
         _dominanceA = new DominanceBar(_view, 0);
@@ -240,6 +251,7 @@ public class NCHud
         {
             Cursor.visible = true; // 조준점이 숨긴 OS 커서를 되돌린다(대기실·결과 화면)
             _aimLine.Hide();
+            _blackout.Hide();
         }
     }
 
@@ -305,6 +317,10 @@ public class NCHud
         _hitFeedback.LateTick();
         _ghostAlert.LateTick();
 
+        NCSession session = NCSession.Instance;
+        bool playing = session != null && session.Object != null && session.Object.IsValid && session.IsPlaying;
+        _blackout.LateTick(session, playing);
+
         while (_ghostBars.Count < NCGhost.All.Count)
         {
             _ghostBars.Add(new NCGhostBar(_rootRect));
@@ -366,18 +382,52 @@ public class NCHud
         _dominanceA.Show(session.DominancePercent(0), session.Dominance[0] / NCSession.WinDominance);
         _dominanceB.Show(session.DominancePercent(1), session.Dominance[1] / NCSession.WinDominance);
 
+        NCZone owner = NCZone.Instance;
+        bool zoneReady = owner != null && owner.Object != null && owner.Object.IsValid;
+        // 값이 바뀔 때만 글자를 새로 만든다.
+        int labelKey = zoneReady
+            ? ((((int)session.Zone * 3 + owner.Owner + 1) * 3 + owner.CaptureTeam + 1) * 101 + Mathf.FloorToInt(owner.Capture * 100f)) * 2 + (owner.Overtime ? 1 : 0)
+            : -1 - (int)session.Zone;
+        if (labelKey != _shownZoneKey)
+        {
+            _shownZoneKey = labelKey;
+            _zoneText.text = zoneReady ? ZoneLabel(session.Zone, owner) : ZoneLabel(session.Zone);
+        }
+
         int zone = (int)session.Zone;
+        Color color = session.Zone == NCZoneState.Contested ? NCStyle.Danger
+            : zoneReady && owner.Owner >= 0 ? NCStyle.TeamColor(owner.Owner) : NCSession.ZoneColor(session.Zone);
+        if (zoneReady && owner.Overtime)
+        {
+            color = Color.Lerp(color, NCStyle.Danger, Mathf.PingPong(Time.time * 3f, 1f) * 0.6f);
+        }
+
+        _zoneText.color = color;
+
         if (zone != _shownZone)
         {
             bool first = _shownZone < 0;
             _shownZone = zone;
-            _zoneText.text = ZoneLabel(session.Zone);
-            _zoneText.color = NCSession.ZoneColor(session.Zone);
 
             if (first == false && session.IsPlaying)
             {
                 NCUi.PlaySound(NCSound.Tick);
             }
+        }
+
+        int possessKey = 0;
+        foreach (NCGhost ghost in NCGhost.All)
+        {
+            if (ghost.Object != null && ghost.Object.IsValid && ghost.IsPossessed)
+            {
+                possessKey += (Mathf.CeilToInt(ghost.LifeRemaining) + 1) * (ghost.Team == 0 ? 1 : 1000);
+            }
+        }
+
+        if (possessKey != _shownPossessKey)
+        {
+            _shownPossessKey = possessKey;
+            _possessText.text = PossessLabel();
         }
     }
 
@@ -397,11 +447,52 @@ public class NCHud
         }
     }
 
+    /// <summary>"1팀 구역 · 2팀 빼앗는 중 40%", "대치 중", "연장전 · …" (2026-12-08).</summary>
+    private static string ZoneLabel(NCZoneState zone, NCZone owner)
+    {
+        string text;
+        if (zone == NCZoneState.Contested)
+        {
+            text = owner.Owner >= 0 ? $"{NCStyle.TeamName(owner.Owner)} 구역 · 대치 중" : "대치 중";
+        }
+        else if (owner.CaptureTeam >= 0 && owner.Capture > 0f)
+        {
+            int percent = Mathf.FloorToInt(owner.Capture * 100f);
+            string verb = owner.Owner >= 0 ? "빼앗는 중" : "점령 중";
+            text = owner.Owner >= 0
+                ? $"{NCStyle.TeamName(owner.Owner)} 구역 · {NCStyle.TeamName(owner.CaptureTeam)} {verb} {percent}%"
+                : $"{NCStyle.TeamName(owner.CaptureTeam)} {verb} {percent}%";
+        }
+        else
+        {
+            text = owner.Owner >= 0 ? $"{NCStyle.TeamName(owner.Owner)} 구역" : "중립 구역";
+        }
+
+        return owner.Overtime ? "연장전 · " + text : text;
+    }
+
+    /// <summary>빙의 유령 남은 시간(팀마다). 없으면 빈 줄.</summary>
+    private static string PossessLabel()
+    {
+        string text = "";
+        foreach (NCGhost ghost in NCGhost.All)
+        {
+            if (ghost.Object == null || ghost.Object.IsValid == false || ghost.IsPossessed == false)
+            {
+                continue;
+            }
+
+            text += (text.Length > 0 ? "   " : "") + $"{NCStyle.TeamName(ghost.Team)} 빙의 {Mathf.CeilToInt(ghost.LifeRemaining)}초";
+        }
+
+        return text;
+    }
+
     private void DetectEvents(NCSession session, bool playing)
     {
         if (playing && _wasPlaying == false)
         {
-            ShowMessage("중앙을 점령하세요!", NCStyle.Brass);
+            ShowMessage("중앙을 차지하세요! 구역 주인 팀만 지배율이 오릅니다", NCStyle.Brass);
         }
 
         foreach (NCGhostCamp camp in NCGhostCamp.All)
@@ -431,19 +522,43 @@ public class NCHud
                 ShowMessage($"유령 등장 · {GhostLabel(camp.Type)}", NCStyle.GhostTelegraph);
             }
 
-            // 유령 이벤트: 무리를 다 잡으면(다음 등장으로 사라진 것이 아니면) 이번 무리에서 얻은 지배율을 알린다.
-            if (playing && NCBalance.Get.ghostEventMode && wasActive && active == false
-                && session.EventPhase == NCEventPhase.Active && session.EventCampObject == camp)
+            // 유령 이벤트: 무리를 전멸시킨 팀이 빙의 유령을 얻는다. 상대 팀이 깎아 둔 무리를 막타로 가져가면 "가로챔!"(2026-12-08).
+            int clears = camp.ClearCount;
+            if (playing && _seenClears.TryGetValue(camp, out int seenClears) && clears > seenClears)
             {
-                float a = session.EventGain[0];
-                float b = session.EventGain[1];
-                if (a + b > 0.05f)
-                {
-                    ShowMessage($"유령 무리 처치 · {NCStyle.TeamName(0)} +{a:0.#}%  {NCStyle.TeamName(1)} +{b:0.#}%", NCStyle.GhostTelegraph);
-                }
+                int team = camp.ClearTeam;
+                bool ours = NCPlayer.Local == null || NCPlayer.Local.Team == team;
+                string who = NCStyle.TeamName(team);
+                string text = camp.ClearStolen
+                    ? $"가로챔! {who}이 유령 무리를 빼앗아 빙의"
+                    : $"{who} 유령 무리 전멸 · 빙의 {NCBalance.Get.possessSeconds:0}초";
+                ShowMessage(text, ours ? NCStyle.TeamColor(team) : NCStyle.Danger);
+                NCUi.PlaySound(NCSound.Reward);
             }
 
+            _seenClears[camp] = clears;
             _seenActive[camp] = active;
+        }
+
+        // 중앙 주인 교체·연장전 알림
+        NCZone zone = NCZone.Instance;
+        if (zone != null && zone.Object != null && zone.Object.IsValid)
+        {
+            if (playing && _seenFlips >= 0 && zone.FlipCount > _seenFlips && zone.Owner >= 0)
+            {
+                bool ours = NCPlayer.Local == null || NCPlayer.Local.Team == zone.Owner;
+                ShowMessage(ours ? "중앙을 차지했습니다!" : $"{NCStyle.TeamName(zone.Owner)}이 중앙을 빼앗았습니다", ours ? NCStyle.TeamColor(zone.Owner) : NCStyle.Danger);
+                NCUi.PlaySound(NCSound.Tick);
+            }
+
+            if (playing && zone.Overtime && _seenOvertime == false)
+            {
+                ShowMessage("연장전! 지고 있는 팀이 구역에 있는 동안 계속됩니다", NCStyle.Danger);
+                NCUi.PlaySound(NCSound.Reward);
+            }
+
+            _seenFlips = zone.FlipCount;
+            _seenOvertime = zone.Overtime;
         }
 
         _ghostAlert.Tick(session, playing); // 예고·등장 패널(UI_Entry 안의 아트 패널)

@@ -1,6 +1,14 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 
+/// <summary>캐릭터 역할(대기실에서 고른다). 수치는 NCBalance의 역할별 배율.</summary>
+public enum NCRole
+{
+    Vanguard, // 돌격: 산탄총, 체력 높음 — 구역 안에서 버틴다
+    Marksman, // 사수: 사거리 길고 한 발이 셈, 체력 낮음 — 엄폐물 뒤에서 견제
+    Hunter,   // 사냥꾼: 유령에게 주는 피해 큼, 빠름 — 유령 무리를 맡는다
+}
+
 /// <summary>솔로 테스트 허수아비의 행동.</summary>
 public enum NCDummyMode
 {
@@ -28,17 +36,29 @@ public class NCBalance : ScriptableObject
 
     [Header("팀 (시험 중)")]
     [Tooltip("한 팀 인원. 1 = 1:1, 2 = 2:2. 팀 = 슬롯 % 2(슬롯 0·2 = 1팀, 1·3 = 2팀)")]
-    [Range(1, 2)] public int teamSize = 1;
+    [Range(1, 2)] public int teamSize = 2;
     [Tooltip("같은 팀 두 번째 사람(슬롯 2·3)이 팀 스폰 지점에서 옆으로 떨어져 서는 거리")]
     public float teamSpawnSpacing = 1.5f;
 
     [Header("경기")]
     public float countdownSeconds = 3f;
-    public float matchSeconds = 300f;
+    public float matchSeconds = 240f;
     public float dominancePerSecond = 1f;
     [Tooltip("중앙 점령 구역 반경")]
     public float captureRadius = 4f;
     public float messageSeconds = 2f;
+
+    [Header("점령 — 빼앗기 → 쌓기 (2026-12-08 재설계)")]
+    [Tooltip("중립 구역을 한 팀만 서서 처음 차지하는 데 걸리는 시간(초)")]
+    public float zoneNeutralCaptureSeconds = 3f;
+    [Tooltip("상대 팀 구역을 빼앗는 데 걸리는 시간(초). 구역 주인 팀은 구역을 비워도 지배율이 오른다(대치 중 제외)")]
+    public float zoneCaptureSeconds = 5f;
+    [Tooltip("빼앗던 팀이 구역을 비우면 진행도가 줄어드는 속도(1 = 1초에 가득 → 0)")]
+    public float zoneCaptureDecayPerSecond = 0.35f;
+    [Tooltip("연장전: 지고 있는 팀이 구역을 이 시간 동안 비우면 끝난다(초)")]
+    public float overtimeGraceSeconds = 2f;
+    [Tooltip("연장전 최대 길이(초). 넘으면 앞선 팀 승리, 같으면 구역 주인 승리")]
+    public float overtimeMaxSeconds = 60f;
 
     [Header("플레이어")]
     public int playerMaxHp = 100;
@@ -63,7 +83,7 @@ public class NCBalance : ScriptableObject
     public float bulletSpeed = 14f;
     public float bulletRadius = 0.15f;
     [Tooltip("시험용: 탄환이 벽·가구에 닿으면 튕기는 횟수. 0이면 튕기지 않고 사라진다")]
-    public int bulletBounces = 1;
+    public int bulletBounces = 0;
     [Tooltip("튕길 때마다 곱하는 피해 배율(0.5면 20 → 10). 튕겨도 사거리는 늘지 않는다(남은 거리만큼만)")]
     public float bounceDamageMultiplier = 0.5f;
 
@@ -92,9 +112,79 @@ public class NCBalance : ScriptableObject
         [Tooltip("탄환 판정용 몸 반경")]
         public float radius;
         public float bodyScale;
-        [Tooltip("유령 이벤트: 무리 전체 지배율(%p). 마릿수로 똑같이 나눠 한 마리 처치(막타)마다 처치한 사람에게 지급")]
-        public float eventBonus;
     }
+
+    [Header("빙의 — 유령 무리를 전멸시킨 팀에게 같은 편 유령 하나 (2026-12-08)")]
+    [Tooltip("빙의 유령이 머무는 시간(초)")]
+    public float possessSeconds = 30f;
+    public float possessHp = 220f;
+    public float possessSpeed = 3.6f;
+    public int possessDamage = 14;
+    [Tooltip("접촉 피해 간격(초)")]
+    public float possessContactInterval = 0.9f;
+    [Tooltip("적을 알아채는 거리. 적이 없으면 중앙 점령지로 가서 구역 인원으로 센다")]
+    public float possessDetectRange = 8f;
+    [Tooltip("전멸시킨 팀이 이 무리에 준 피해 비율이 이보다 낮으면 \"가로챔\" 알림")]
+    [Range(0f, 1f)] public float stealDamageShare = 0.5f;
+
+    [Header("정전 — 유령 무리가 나온 방은 불이 꺼지고 우리 팀 손전등 안만 보인다 (2026-12-08)")]
+    public bool blackoutEnabled = true;
+    [Tooltip("어둠의 짙기(0~1)")]
+    [Range(0f, 1f)] public float blackoutDarkness = 0.93f;
+    [Tooltip("손전등 거리(유닛)")]
+    public float flashlightRange = 8f;
+    [Tooltip("손전등 반각(도)")]
+    public float flashlightHalfAngle = 30f;
+    [Tooltip("몸 둘레로 늘 보이는 반경(유닛)")]
+    public float flashlightAuraRadius = 1.4f;
+    [Tooltip("총을 쏘면 총구 불빛으로 드러나는 반경(유닛)과 시간(초)")]
+    public float muzzleRevealRadius = 2.2f;
+    public float muzzleRevealSeconds = 0.7f;
+
+    [System.Serializable]
+    public class RoleStats
+    {
+        public string displayName;
+        [Tooltip("기본값(CSV) 대비 배율")]
+        public float hp = 1f;
+        public float moveSpeed = 1f;
+        public float damage = 1f;
+        public float fireInterval = 1f;
+        public float magazine = 1f;
+        public float reload = 1f;
+        public float range = 1f;
+        public float bulletSpeed = 1f;
+        [Tooltip("한 번에 나가는 탄 수(산탄). 1이면 한 발")]
+        public int pellets = 1;
+        [Tooltip("산탄이 퍼지는 전체 각도(도)")]
+        public float spreadDegrees = 0f;
+        [Tooltip("유령에게 주는 피해 배율(빙의 유령 포함)")]
+        public float ghostDamage = 1f;
+    }
+
+    [Header("역할 — 대기실에서 1·2·3으로 고른다. 값은 CSV 기본값에 곱하는 배율")]
+    public RoleStats vanguard = new RoleStats { displayName = "돌격", hp = 1.25f, moveSpeed = 0.92f, damage = 0.45f, fireInterval = 2.7f, magazine = 0.5f, reload = 1.1f, range = 0.6f, pellets = 5, spreadDegrees = 26f };
+    public RoleStats marksman = new RoleStats { displayName = "사수", hp = 0.8f, damage = 1.7f, fireInterval = 2f, magazine = 0.67f, reload = 1.05f, range = 1.45f, bulletSpeed = 1.5f };
+    public RoleStats hunter = new RoleStats { displayName = "사냥꾼", hp = 0.9f, moveSpeed = 1.12f, damage = 0.85f, fireInterval = 0.85f, magazine = 1.17f, reload = 0.9f, range = 0.9f, bulletSpeed = 1.15f, ghostDamage = 2.2f };
+
+    public RoleStats GetRole(NCRole role)
+    {
+        switch (role)
+        {
+            case NCRole.Marksman: return marksman;
+            case NCRole.Hunter: return hunter;
+            default: return vanguard;
+        }
+    }
+
+    public int MaxHpOf(NCRole role) => Mathf.Max(1, Mathf.RoundToInt(playerMaxHp * GetRole(role).hp));
+    public float MoveSpeedOf(NCRole role) => playerMoveSpeed * GetRole(role).moveSpeed;
+    public int DamageOf(NCRole role) => Mathf.Max(1, Mathf.RoundToInt(shotDamage * GetRole(role).damage));
+    public float FireIntervalOf(NCRole role) => fireInterval * GetRole(role).fireInterval;
+    public int MagazineOf(NCRole role) => Mathf.Max(1, Mathf.RoundToInt(magazineSize * GetRole(role).magazine));
+    public float ReloadOf(NCRole role) => reloadSeconds * GetRole(role).reload;
+    public float RangeOf(NCRole role) => shotRange * GetRole(role).range;
+    public float BulletSpeedOf(NCRole role) => bulletSpeed * GetRole(role).bulletSpeed;
 
     [Header("유령 보상 — 한 종류만 보유, 새 보상은 기존 보상을 교체, 사망 시 해제")]
     [Tooltip("빠른 유령 보상: 이동 속도 배율과 시간(대쉬에는 영향 없음)")]
@@ -105,9 +195,9 @@ public class NCBalance : ScriptableObject
     public float healthRewardSeconds = 15f;
 
     [Header("유령 (캠프마다 종류가 정해짐: 위 돌출부 기본, 좌우 방은 빠른·탱커를 무작위로 나눔)")]
-    public GhostStats basic = new GhostStats { count = 5, hp = 40, speed = 2.5f, damage = 8, contactInterval = 1f, killHeal = 5, radius = 0.45f, bodyScale = 1f, eventBonus = 15f };
-    public GhostStats fast = new GhostStats { count = 3, hp = 60, speed = 4f, damage = 10, contactInterval = 0.8f, killHeal = 8, radius = 0.4f, bodyScale = 0.8f, eventBonus = 18f };
-    public GhostStats tank = new GhostStats { count = 1, hp = 200, speed = 2f, damage = 20, contactInterval = 1.4f, killHeal = 20, radius = 0.65f, bodyScale = 1.5f, eventBonus = 18f };
+    public GhostStats basic = new GhostStats { count = 5, hp = 40, speed = 2.5f, damage = 8, contactInterval = 1f, killHeal = 5, radius = 0.45f, bodyScale = 1f };
+    public GhostStats fast = new GhostStats { count = 3, hp = 60, speed = 4f, damage = 10, contactInterval = 0.8f, killHeal = 8, radius = 0.4f, bodyScale = 0.8f };
+    public GhostStats tank = new GhostStats { count = 1, hp = 200, speed = 2f, damage = 20, contactInterval = 1.4f, killHeal = 20, radius = 0.65f, bodyScale = 1.5f };
     public float ghostDetectRange = 6f;
     [Tooltip("추적 중인 유령이 활동 영역 밖으로 따라가는 거리. 목표도 이 범위 안에 있으면 계속 쫓는다(새로 알아채는 것은 영역 안에서만)")]
     public float ghostChaseMargin = 3f;
@@ -118,15 +208,15 @@ public class NCBalance : ScriptableObject
     [Tooltip("캠프 전멸 후 재등장까지(유령 이벤트를 끈 경우만)")]
     public float campRespawnSeconds = 40f;
 
-    [Header("유령 이벤트 — 정해진 시간에 방 하나에 유령 무리가 나오고, 처치(막타)한 마리마다 지배율을 받는다")]
+    [Header("유령 이벤트 — 정해진 시간에 방 하나에 유령 무리가 나오고(그 방은 정전), 전멸시킨 팀이 빙의 유령을 얻는다")]
     [Tooltip("켜면 평소엔 유령이 없고 이벤트 때만 나온다(아이템 보상 없음). 끄면 상시 캠프 + 막타 보상 방식")]
     public bool ghostEventMode = true;
     [Tooltip("경기 시작 후 첫 유령 등장까지(초). 예고는 그보다 ghostEventWarningSeconds 먼저")]
-    public float ghostEventFirstSeconds = 30f;
+    public float ghostEventFirstSeconds = 25f;
     [Tooltip("유령 등장 간격(초). 다음 무리가 나오면 이전 무리는 사라진다")]
-    public float ghostEventIntervalSeconds = 60f;
+    public float ghostEventIntervalSeconds = 50f;
     [Tooltip("등장 전에 위치를 예고하는 시간(초)")]
-    public float ghostEventWarningSeconds = 15f;
+    public float ghostEventWarningSeconds = 12f;
 
     private static NCBalance _cached;
 

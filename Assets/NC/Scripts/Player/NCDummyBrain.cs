@@ -132,6 +132,6 @@ public static class NCDummyBrain
 
         Vector3 from = dummy.transform.position;
         Vector3 to = target.transform.position;
-        return NCMath.FlatDistance(from, to) <= balance.shotRange && NCBulletSystem.HasSight(from, to);
+        return NCMath.FlatDistance(from, to) <= balance.RangeOf(dummy.Role) && NCBulletSystem.HasSight(from, to);
     }
 }

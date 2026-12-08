@@ -8,7 +8,7 @@ using UnityEngine.UI;
 ///  - [준비]/[준비 취소]: 자기 상태만 요청(호스트가 확정)
 ///  - [게임 시작]: 호스트만, 필요 인원이 모두 준비했을 때 활성. 참가자는 "호스트가 시작합니다"
 ///  - [방 나가기]: 확인 후 이탈 · 방 코드 [복사]
-/// 캐릭터 선택은 없다.
+/// 역할 선택(2026-12-08): 준비 전에 1 돌격 · 2 사수 · 3 사냥꾼 키로 고른다(카드·아래 줄에 역할 표시).
 /// </summary>
 public class NCLobbyScreen
 {
@@ -19,6 +19,8 @@ public class NCLobbyScreen
     private readonly SlotCard[] _cards = new SlotCard[2]; // 각 팀 첫 사람(슬롯 0·1)
     private readonly TextMeshProUGUI _teamLine;            // 2:2 임시: 3P·4P 상태 한 줄(4인 카드 아트는 2단계)
     private string _shownTeamLine;
+    private readonly TextMeshProUGUI _roleLine;            // 내 역할·고르는 키 안내
+    private int _shownRoleKey = -2;
     private readonly TextMeshProUGUI _status;
     private readonly Button _ready;
     private readonly TextMeshProUGUI _readyLabel;
@@ -72,6 +74,10 @@ public class NCLobbyScreen
             _teamLine = NCUiKit.NewText("TeamLine", _status.transform, "", 20f, NCStyle.Text);
             _teamLine.rectTransform.anchoredPosition = new Vector2(0f, 30f); // 상태 문구 위(아래는 버튼)
             _teamLine.gameObject.SetActive(false);
+
+            _roleLine = NCUiKit.NewText("RoleLine", _status.transform, "", 22f, NCStyle.Brass);
+            _roleLine.rectTransform.anchoredPosition = new Vector2(0f, 62f); // 팀 줄 위
+            _roleLine.rectTransform.sizeDelta = new Vector2(1100f, 32f);
         }
 
         // 아직 프리팹에 없는 요소 — null이면 Tick에서 건너뛴다
@@ -128,6 +134,7 @@ public class NCLobbyScreen
         }
 
         TickTeamLine(me);
+        TickRole(me);
 
         int count = NCPlayer.All.Count;
         int ready = 0;
@@ -171,7 +178,7 @@ public class NCLobbyScreen
             {
                 NCPlayer player = NCPlayer.FindBySlot(slot);
                 bool joined = player != null && player.Object != null && player.Object.IsValid;
-                string state = joined == false ? "참가 대기" : (player.Ready ? "준비 완료" : "준비 중");
+                string state = joined == false ? "참가 대기" : (player.Ready ? "준비 완료" : "준비 중") + " · " + NCBalance.Get.GetRole(player.Role).displayName;
                 string mine = joined && player == me ? " (나)" : "";
                 line += (line.Length > 0 ? "   ·   " : "") + $"{slot + 1}P({NCStyle.TeamName(NCPlayer.TeamOf(slot))}){mine} {state}";
             }
@@ -182,6 +189,45 @@ public class NCLobbyScreen
             _shownTeamLine = line;
             _teamLine.text = line;
             _teamLine.gameObject.SetActive(line.Length > 0);
+        }
+    }
+
+    /// <summary>1·2·3 키로 역할을 고른다(준비 전에만, 호스트가 확정). 내 역할 설명 줄을 갱신한다.</summary>
+    private void TickRole(NCPlayer me)
+    {
+        bool valid = me != null && me.Object != null && me.Object.IsValid;
+        UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (valid && me.Ready == false && keyboard != null && NCUi.InputBlocked == false)
+        {
+            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame) me.RpcSetRole(NCRole.Vanguard);
+            else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) me.RpcSetRole(NCRole.Marksman);
+            else if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) me.RpcSetRole(NCRole.Hunter);
+        }
+
+        if (_roleLine == null)
+        {
+            return;
+        }
+
+        int key = valid ? (int)me.Role * 2 + (me.Ready ? 1 : 0) : -1; // 바뀔 때만 글자를 만든다
+        if (key == _shownRoleKey)
+        {
+            return;
+        }
+
+        _shownRoleKey = key;
+        _roleLine.text = valid
+            ? $"내 역할: {NCBalance.Get.GetRole(me.Role).displayName} — {RoleSummary(me.Role)}" + (me.Ready ? "" : "    [1 돌격 · 2 사수 · 3 사냥꾼]")
+            : "";
+    }
+
+    public static string RoleSummary(NCRole role)
+    {
+        switch (role)
+        {
+            case NCRole.Marksman: return "긴 사거리·센 한 발, 체력 낮음";
+            case NCRole.Hunter: return "유령 피해 2배 이상, 빠름";
+            default: return "산탄총·높은 체력, 구역에서 버팀";
         }
     }
 
@@ -255,16 +301,17 @@ public class NCLobbyScreen
         public void Show(NCPlayer player, NCPlayer me)
         {
             bool joined = player != null && player.Object != null && player.Object.IsValid;
-            int state = joined == false ? 0 : (player.Ready ? 2 : 1);
+            int key = joined == false ? 0 : (player.Ready ? 2 : 1) + 4 * (int)player.Role; // 역할이 바뀌어도 다시 그린다
+            int state = key % 4;
 
             _preview?.Tick(state); // 회전·점프·빛은 매 프레임
 
-            if (state == _shownState)
+            if (key == _shownState)
             {
                 return;
             }
 
-            _shownState = state;
+            _shownState = key;
 
             if (_readyFrame != null)
             {
@@ -280,7 +327,7 @@ public class NCLobbyScreen
             }
             if (_state != null)
             {
-                _state.text = state == 0 ? "참가 대기" : (state == 1 ? "준비 중" : "준비 완료");
+                _state.text = state == 0 ? "참가 대기" : (state == 1 ? "준비 중" : "준비 완료") + " · " + NCBalance.Get.GetRole(player.Role).displayName;
                 _state.color = state == 2 ? NCStyle.Success : (state == 1 ? NCStyle.Text : NCStyle.TextDim);
             }
         }

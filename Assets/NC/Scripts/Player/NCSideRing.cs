@@ -91,7 +91,8 @@ public class NCSideRing : MonoBehaviour
         }
 
         bool inMatch = session.Phase == NCPhase.Countdown || session.Phase == NCPhase.Playing;
-        return inMatch && _player.Health != null && _player.Health.IsDown == false;
+        // 정전된 방의 어둠 속 적은 원도 숨긴다(원이 어둠 위에 그려져 위치가 드러남, NCBlackout).
+        return inMatch && _player.Health != null && _player.Health.IsDown == false && NCBlackout.IsConcealed(_player) == false;
     }
 
     private void OnDestroy()

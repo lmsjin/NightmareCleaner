@@ -50,6 +50,14 @@ public class NCGhost : NetworkBehaviour
     [Networked] public NCGhostType Type { get; set; }
     [Networked] public NCGhostState State { get; set; }
     [Networked] public float Hp { get; set; }
+
+    /// <summary>빙의 유령이면 편(0·1), 중립 유령이면 -1. 생성 전에 정한다(NCGhostCamp.ServerSpawnPossessed).</summary>
+    [Networked] public int Team { get; set; }
+    [Networked] private TickTimer LifeTimer { get; set; } // 빙의 유령이 사라질 때까지
+
+    /// <summary>빙의 유령(무리를 전멸시킨 팀 편으로 싸우는 유령, 2026-12-08).</summary>
+    public bool IsPossessed => Team >= 0;
+    public float LifeRemaining => IsPossessed ? Mathf.Max(0f, LifeTimer.RemainingTime(Runner) ?? 0f) : 0f;
     [Networked] private TickTimer ContactTimer { get; set; } // 다음 접촉 피해까지(돌고 있는 동안은 닿아도 피해 없음)
     [Networked] private TickTimer ReturnTimer { get; set; }
     [Networked] private TickTimer LostTimer { get; set; } // 목표를 놓친 뒤 다시 찾는 시간
@@ -75,8 +83,9 @@ public class NCGhost : NetworkBehaviour
     private float _smoothedSpeed;
     private bool _moving;
 
-    public float HpRatio => Mathf.Clamp01(Hp / Stats.hp);
-    public float MaxHp => Stats.hp;
+    public float HpRatio => Mathf.Clamp01(Hp / MaxHp);
+    public float MaxHp => IsPossessed ? NCBalance.Get.possessHp : Stats.hp;
+    private float Speed => IsPossessed ? NCBalance.Get.possessSpeed : Stats.speed;
 
     /// <summary>체력바를 띄울 높이(발에서부터, 몸의 흔들림은 무시).</summary>
     public float TopHeight => 0.9f * Mathf.Max(1f, Stats.bodyScale) + 0.9f * Stats.bodyScale + 0.35f;
@@ -91,9 +100,13 @@ public class NCGhost : NetworkBehaviour
 
     public static void ServerTickAll()
     {
-        foreach (NCGhost ghost in All)
+        // 빙의 유령은 시간이 다 되면 Tick 안에서 스스로 사라지므로(목록에서 빠짐) 뒤에서부터 돈다.
+        for (int i = All.Count - 1; i >= 0; i--)
         {
-            ghost.ServerTick();
+            if (i < All.Count && All[i].Object != null && All[i].Object.IsValid)
+            {
+                All[i].ServerTick();
+            }
         }
     }
 
@@ -126,7 +139,12 @@ public class NCGhost : NetworkBehaviour
 
         if (Object.HasStateAuthority)
         {
-            Hp = Stats.hp;
+            Hp = MaxHp;
+            if (IsPossessed)
+            {
+                LifeTimer = TickTimer.CreateFromSeconds(Runner, NCBalance.Get.possessSeconds);
+            }
+
             SetupAgent();
         }
 
@@ -177,7 +195,7 @@ public class NCGhost : NetworkBehaviour
 
         _agent = gameObject.AddComponent<NavMeshAgent>();
         _agent.Warp(hit.position);
-        _agent.speed = Stats.speed;
+        _agent.speed = Speed;
         _agent.radius = 0.35f;
         _agent.height = 1.6f;
         _agent.updateRotation = false;
@@ -192,6 +210,12 @@ public class NCGhost : NetworkBehaviour
     private void ServerTick()
     {
         NCBalance balance = NCBalance.Get;
+
+        if (IsPossessed)
+        {
+            TickPossessed(balance);
+            return;
+        }
 
         if (State == NCGhostState.Return)
         {
@@ -238,6 +262,44 @@ public class NCGhost : NetworkBehaviour
         MoveTo(_target.transform.position, ContactDistance(balance) * 0.5f);
     }
 
+    // ───────── 빙의 유령 (Host) ─────────
+
+    /// <summary>
+    /// 빙의 유령: 감지 거리 안의 보이는 적을 쫓아 몸으로 들이받고, 적이 없으면 중앙 점령지로 가서 우리 팀 인원으로 선다.
+    /// 시간이 다 되면 사라진다. 아군에게는 피해를 주지 않고 아군 탄에도 맞지 않는다(NCBulletSystem).
+    /// </summary>
+    private void TickPossessed(NCBalance balance)
+    {
+        if (LifeTimer.Expired(Runner))
+        {
+            Runner.Despawn(Object);
+            return;
+        }
+
+        TickContact(balance);
+
+        if (IsTargetValid(_target) == false
+            || NCMath.FlatDistance(_target.transform.position, transform.position) > balance.possessDetectRange * 1.5f)
+        {
+            _target = FindTarget(balance);
+        }
+
+        State = NCGhostState.Chase;
+        if (_target != null)
+        {
+            MoveTo(_target.transform.position, ContactDistance(balance) * 0.5f);
+            return;
+        }
+
+        NCSession session = NCSession.Instance;
+        if (session != null)
+        {
+            // 점령지 가운데에서 팀마다 살짝 비켜 선다(두 팀 유령이 겹치지 않게).
+            Vector3 post = session.ZonePosition + new Vector3(Team == 0 ? -1.2f : 1.2f, 0f, 0f);
+            MoveTo(post, 0.6f);
+        }
+    }
+
     /// <summary>몸이 닿았다고 보는 거리: 유령 반경 + 플레이어 반경.</summary>
     private float ContactDistance(NCBalance balance) => Stats.radius + balance.playerRadius;
 
@@ -258,13 +320,13 @@ public class NCGhost : NetworkBehaviour
         for (int slot = 0; slot < NCBalance.Get.MaxPlayers; slot++)
         {
             NCPlayer player = NCPlayer.FindBySlot(slot);
-            if (player == null || player.Object == null || player.Object.IsValid == false || player.Health.IsDown
+            if (player == null || player.Object == null || player.Object.IsValid == false || player.Health.IsDown || IsAlly(player)
                 || NCMath.FlatDistance(player.transform.position, transform.position) > reach)
             {
                 continue;
             }
 
-            NCBulletSystem.Instance.ServerQueueGhostAttack(player.Health, Stats.damage, transform.position);
+            NCBulletSystem.Instance.ServerQueueGhostAttack(player.Health, IsPossessed ? balance.possessDamage : Stats.damage, transform.position);
             hit = true;
 
             if (IsTargetValid(_target) == false)
@@ -275,14 +337,17 @@ public class NCGhost : NetworkBehaviour
 
         if (hit)
         {
-            ContactTimer = TickTimer.CreateFromSeconds(Runner, Stats.contactInterval);
+            ContactTimer = TickTimer.CreateFromSeconds(Runner, IsPossessed ? balance.possessContactInterval : Stats.contactInterval);
         }
     }
+
+    /// <summary>빙의 유령의 같은 편(중립 유령은 편이 없다).</summary>
+    private bool IsAlly(NCPlayer player) => IsPossessed && player.Team == Team;
 
     /// <summary>쫓고 있는 목표는 영역 밖 여유(ghostChaseMargin)까지, 새 목표는 영역 안에서만 인정한다.</summary>
     private bool IsTargetValid(NCPlayer player)
     {
-        if (player == null || player.Object == null || player.Object.IsValid == false || player.Health.IsDown)
+        if (player == null || player.Object == null || player.Object.IsValid == false || player.Health.IsDown || IsAlly(player))
         {
             return false;
         }
@@ -295,7 +360,7 @@ public class NCGhost : NetworkBehaviour
     private NCPlayer FindTarget(NCBalance balance)
     {
         NCPlayer best = null;
-        float bestDistance = balance.ghostDetectRange;
+        float bestDistance = IsPossessed ? balance.possessDetectRange : balance.ghostDetectRange;
 
         for (int slot = 0; slot < NCBalance.Get.MaxPlayers; slot++)
         {
@@ -362,11 +427,16 @@ public class NCGhost : NetworkBehaviour
         float dealt = Mathf.Min(Hp, amount);
         Hp -= amount;
 
+        if (_camp != null)
+        {
+            _camp.ServerNotifyDamage(attackerSlot, dealt); // 가로챔 판정용 팀별 피해
+        }
+
         if (Hp <= 0f)
         {
             if (_camp != null)
             {
-                _camp.ServerNotifyDeath(attackerSlot);
+                _camp.ServerNotifyDeath(attackerSlot, transform.position);
             }
 
             // 개별 처치 회복: 막타를 친 생존 플레이어(자연 회복 대기는 그대로)
@@ -427,7 +497,7 @@ public class NCGhost : NetworkBehaviour
         }
 
         Vector3 to = NCMath.Flat(_agent.steeringTarget - position);
-        Vector3 next = position + Vector3.ClampMagnitude(to, Stats.speed * Runner.DeltaTime);
+        Vector3 next = position + Vector3.ClampMagnitude(to, Speed * Runner.DeltaTime);
 
         // 걸을 수 있는 곳을 벗어나지 않게 가장 가까운 NavMesh 위로 붙인다(모서리에서는 미끄러진다).
         if (NavMesh.SamplePosition(next, out NavMeshHit hit, 0.5f, NavMesh.AllAreas))
@@ -490,6 +560,14 @@ public class NCGhost : NetworkBehaviour
         if (State == NCGhostState.Return)
         {
             tint = Color.Lerp(Color.white, NCStyle.Success, 0.35f); // 복귀 중(회복)
+        }
+
+        if (IsPossessed)
+        {
+            // 빙의 유령: 팀 색으로 물들이고 남은 시간이 적으면 깜빡인다.
+            Color team = NCStyle.TeamColor(Team);
+            float blink = LifeRemaining < 5f ? Mathf.PingPong(Time.time * 4f, 1f) : 1f;
+            tint = Color.Lerp(Color.white, team * 1.6f, 0.55f * blink + 0.15f);
         }
 
         if (_flashTimer > 0f)

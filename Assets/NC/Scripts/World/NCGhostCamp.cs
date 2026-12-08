@@ -39,19 +39,15 @@ public class NCGhostCamp : NetworkBehaviour
     /// <summary>화면용 방 이름. Inspector의 label, 비어 있으면 오브젝트 이름 "Camp_북서" → "북서".</summary>
     public string Label => string.IsNullOrEmpty(label) == false ? label : name.StartsWith("Camp_") ? name.Substring(5) : name;
 
-    /// <summary>유령 이벤트: 한 마리를 처치(막타)할 때 받는 지배율(%p). 무리 점수 eventBonus를 마릿수로 똑같이 나눈 값.</summary>
-    public float PointsPerKill
-    {
-        get
-        {
-            NCBalance.GhostStats stats = NCBalance.Get.GetGhost(Type);
-            return stats.count > 0 ? stats.eventBonus / stats.count : 0f;
-        }
-    }
+    /// <summary>유령 이벤트: 무리를 전멸시킨 횟수·팀·가로챘는지(빙의 알림용, 2026-12-08).</summary>
+    [Networked] public int ClearCount { get; set; }
+    [Networked] public int ClearTeam { get; set; }
+    [Networked] public NetworkBool ClearStolen { get; set; }
 
     private bool _wiped;
     private int _lastHitSlot = -1;
     private bool _prepared; // 예고 때 종류를 정했는지(ServerPrepare)
+    private readonly float[] _teamDamage = new float[2]; // Host: 이번 무리에 팀별로 준 피해(가로챔 판정)
 
     private static readonly List<NCGhostCamp> SortedCache = new List<NCGhostCamp>();
 
@@ -105,6 +101,8 @@ public class NCGhostCamp : NetworkBehaviour
         RespawnTimer = TickTimer.None;
         _wiped = false;
         _lastHitSlot = -1;
+        _teamDamage[0] = 0f;
+        _teamDamage[1] = 0f;
     }
 
     /// <summary>유령 이벤트 예고: 나올 종류를 미리 정한다(예고 알림·미니맵에 보여 주기 위해). Host 전용.</summary>
@@ -131,6 +129,7 @@ public class NCGhostCamp : NetworkBehaviour
             {
                 NCGhost ghost = obj.GetComponent<NCGhost>();
                 ghost.Type = type;
+                ghost.Team = -1; // 중립
                 ghost.ServerInit(this, home);
             });
 
@@ -143,34 +142,77 @@ public class NCGhostCamp : NetworkBehaviour
         Debug.Log($"[NCGhostCamp] {type} {AliveCount}마리 등장");
     }
 
-    /// <summary>유령 한 마리 처치. 무리의 마지막 한 마리면 처치한 사람에게 유령 소탕 1(다음 무리에 밀려 사라진 경우는 세지 않음).</summary>
-    public void ServerNotifyDeath(int attackerSlot)
+    /// <summary>이 무리에 들어간 피해를 팀별로 모은다(가로챔 판정). Host 전용.</summary>
+    public void ServerNotifyDamage(int attackerSlot, float dealt)
     {
-        AliveCount = Mathf.Max(0, AliveCount - 1);
-        _lastHitSlot = attackerSlot;
-        AwardKill(attackerSlot);
-
-        if (AliveCount == 0 && attackerSlot >= 0 && attackerSlot <= 1 && NCSession.Instance != null)
+        if (attackerSlot >= 0 && dealt > 0f)
         {
-            NCSession.Instance.ServerCountGhostClear(attackerSlot);
+            _teamDamage[NCPlayer.TeamOf(attackerSlot)] += dealt;
         }
     }
 
     /// <summary>
-    /// 유령 이벤트: 처치(막타)한 사람에게 한 마리 몫(PointsPerKill)의 지배율을 준다.
-    /// 처치한 사람이 중앙 점령지 안이면 주지 않는다(점령과 사냥을 동시에 못 하게). Host 전용.
+    /// 유령 한 마리 처치. 무리의 마지막 한 마리면 처치한 사람에게 유령 소탕 1(다음 무리에 밀려 사라진 경우는 세지 않음).
+    /// 유령 이벤트에서는 전멸시킨(막타) 팀이 빙의 유령을 얻는다. 그 팀이 준 피해가 stealDamageShare보다 적으면 "가로챔". Host 전용.
     /// </summary>
-    private void AwardKill(int attackerSlot)
+    public void ServerNotifyDeath(int attackerSlot, Vector3 position)
     {
-        NCSession session = NCSession.Instance;
-        NCPlayer attacker = NCPlayer.FindBySlot(attackerSlot);
-        if (NCBalance.Get.ghostEventMode == false || session == null || attacker == null
-            || session.IsInZone(attacker.transform.position))
+        AliveCount = Mathf.Max(0, AliveCount - 1);
+        _lastHitSlot = attackerSlot;
+
+        if (AliveCount > 0 || attackerSlot < 0 || attackerSlot >= NCSession.MaxPlayerSlots)
         {
             return;
         }
 
-        session.ServerAddDominance(attacker.Team, PointsPerKill);
+        if (NCSession.Instance != null)
+        {
+            NCSession.Instance.ServerCountGhostClear(attackerSlot);
+        }
+
+        if (NCBalance.Get.ghostEventMode == false)
+        {
+            return;
+        }
+
+        int team = NCPlayer.TeamOf(attackerSlot);
+        float total = _teamDamage[0] + _teamDamage[1];
+        ClearStolen = total > 0f && _teamDamage[team] / total < NCBalance.Get.stealDamageShare;
+        ClearTeam = team;
+        ClearCount++;
+        ServerSpawnPossessed(team, position);
+    }
+
+    /// <summary>
+    /// 빙의 유령을 낸다(이 무리 종류의 모습, 수치는 possess*). 그 팀에 이미 있으면 바꾼다(팀마다 하나). Host 전용.
+    /// </summary>
+    private void ServerSpawnPossessed(int team, Vector3 position)
+    {
+        for (int i = NCGhost.All.Count - 1; i >= 0; i--)
+        {
+            NCGhost old = NCGhost.All[i];
+            if (old != null && old.IsPossessed && old.Team == team && old.Object != null && old.Object.IsValid)
+            {
+                Runner.Despawn(old.Object);
+            }
+        }
+
+        if (NavMesh.SamplePosition(position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+        {
+            position = hit.position;
+        }
+
+        NCGhostType type = Type;
+        NetworkObject prefab = ghostPrefab != null ? ghostPrefab : Resources.Load<NetworkObject>("NC_Ghost");
+        Runner.Spawn(prefab, position, Quaternion.identity, null, (runner, obj) =>
+        {
+            NCGhost ghost = obj.GetComponent<NCGhost>();
+            ghost.Type = type;
+            ghost.Team = team;
+            ghost.ServerInit(null, position);
+        });
+
+        Debug.Log($"[NCGhostCamp] {team + 1}팀 빙의 유령({type}) 등장");
     }
 
     /// <summary>이 캠프의 남은 유령을 모두 없앤다(다음 이벤트가 시작될 때). Host 전용.</summary>

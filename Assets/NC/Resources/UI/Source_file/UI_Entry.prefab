@@ -3002,7 +3002,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uB9C8\uB9AC, \uCC98\uCE58\uB9C8\uB2E4 \uC9C0\uBC30\uC728 +"
+  m_text: "마리 · 전멸시킨 팀 빙의 "
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ed60e6f3f6ce29d4bbb18c579e0ade6d, type: 2}
   m_sharedMaterial: {fileID: -8628833207243793105, guid: ed60e6f3f6ce29d4bbb18c579e0ade6d, type: 2}
@@ -5180,7 +5180,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '%'
+  m_text: "초"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ed60e6f3f6ce29d4bbb18c579e0ade6d, type: 2}
   m_sharedMaterial: {fileID: -8628833207243793105, guid: ed60e6f3f6ce29d4bbb18c579e0ade6d, type: 2}

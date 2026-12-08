@@ -64,7 +64,7 @@ public class NCResultScreen
         _view.Subtitle.text = Subtitle(session.Cause, draw, win);
 
         // 시간 종료는 소수 차이로도 승부가 나므로 자세히 보여 준다.
-        bool precise = session.Cause == NCEndCause.TimeUp || session.Cause == NCEndCause.Draw;
+        bool precise = session.Cause == NCEndCause.TimeUp || session.Cause == NCEndCause.Draw || session.Cause == NCEndCause.Overtime;
         // 카드 2장 = 팀 2개. 1:1이면 팀 = 슬롯이라 개인 기록 그대로, 2:2면 팀원 합계(지배율은 팀 값).
         int maxPlayers = NCBalance.Get.MaxPlayers;
         for (int team = 0; team < 2; team++)
@@ -121,10 +121,10 @@ public class NCResultScreen
 
         if (draw)
         {
-            return "지배율이 같아 승부가 나지 않았습니다";
+            return "연장전 끝까지 승부가 나지 않았습니다";
         }
 
-        string reason = cause == NCEndCause.Dominance ? "지배율 100%" : "시간 종료 · 지배율 우세";
+        string reason = cause == NCEndCause.Dominance ? "지배율 100%" : cause == NCEndCause.Overtime ? "연장전 끝에 지배율 우세" : "시간 종료 · 지배율 우세";
         return win ? $"새로운 저택의 주인이 되었습니다 ({reason})" : $"저택을 빼앗겼습니다 ({reason})";
     }
 

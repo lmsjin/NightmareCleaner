@@ -92,7 +92,7 @@ public class NCPlayerVisual : NetworkBehaviour
         if (gun.ShotCount != _seenShots)
         {
             _seenShots = gun.ShotCount;
-            float interval = gun.IsOvercharged ? balance.overchargeFireInterval : balance.fireInterval;
+            float interval = gun.IsOvercharged ? balance.overchargeFireInterval : balance.FireIntervalOf(_player.Role);
             _shootTimer = interval * ShootHoldIntervals;
         }
 
@@ -144,8 +144,8 @@ public class NCPlayerVisual : NetworkBehaviour
         _stateAge += Time.deltaTime;
 
         // 재장전 동작을 실제 재장전 시간에 맞춘다. 걷기는 이동 속도(보상 포함)에 맞춘다.
-        animator.SetFloat(ReloadSpeedParam, balance.reloadSeconds > 0f ? ClipLength(Reload) / balance.reloadSeconds : 1f);
-        animator.SetFloat(WalkSpeedParam, balance.playerMoveSpeed > 0f ? Mathf.Max(0.5f, _smoothedSpeed / balance.playerMoveSpeed) : 1f);
+        animator.SetFloat(ReloadSpeedParam, balance.ReloadOf(_player.Role) > 0f ? ClipLength(Reload) / balance.ReloadOf(_player.Role) : 1f);
+        animator.SetFloat(WalkSpeedParam, balance.MoveSpeedOf(_player.Role) > 0f ? Mathf.Max(0.5f, _smoothedSpeed / balance.MoveSpeedOf(_player.Role)) : 1f);
 
         string next;
         if (down)

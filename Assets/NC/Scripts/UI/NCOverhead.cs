@@ -85,10 +85,10 @@ public class NCOverhead
                     && player.Health.IsDown == false;
         bool mine = show && player == NCPlayer.Local;
 
-        // 적 팀만 벽에 가리면 숨긴다(아군은 늘 보인다).
+        // 적 팀만 벽에 가리거나 어둠 속(NCBlackout)이면 숨긴다(아군은 늘 보인다).
         if (show && mine == false && player.IsAllyOf(NCPlayer.Local) == false)
         {
-            show = IsVisible(cam.transform.position, player.transform.position);
+            show = IsVisible(cam.transform.position, player.transform.position) && NCBlackout.IsConcealed(player) == false; // 정전된 방의 어둠 속이면 숨김
         }
 
         if (Follow(_root, _canvas, cam, show, show ? player.transform.position + Vector3.up * HeadHeight : Vector3.zero) == false)

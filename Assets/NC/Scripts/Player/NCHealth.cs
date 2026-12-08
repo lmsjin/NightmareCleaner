@@ -88,14 +88,14 @@ public class NCHealth : NetworkBehaviour
     /// <summary>탱커 보상 시작: 최대·현재 체력 증가. Host 전용.</summary>
     public void ServerAddMaxHp(int amount)
     {
-        MaxHp = NCBalance.Get.playerMaxHp + amount;
+        MaxHp = NCBalance.Get.MaxHpOf(_player.Role) + amount;
         Hp = Mathf.Min(MaxHp, Hp + amount);
     }
 
     /// <summary>탱커 보상 종료: 최대 체력을 되돌리고 넘친 현재 체력만 정리. Host 전용.</summary>
     public void ServerRestoreMaxHp()
     {
-        MaxHp = NCBalance.Get.playerMaxHp;
+        MaxHp = NCBalance.Get.MaxHpOf(_player.Role);
         Hp = Mathf.Min(Hp, MaxHp);
     }
 
@@ -109,7 +109,7 @@ public class NCHealth : NetworkBehaviour
 
     public void ServerResetFull()
     {
-        MaxHp = NCBalance.Get.playerMaxHp;
+        MaxHp = NCBalance.Get.MaxHpOf(_player.Role);
         Hp = MaxHp;
         IsDown = false;
         RespawnTimer = TickTimer.None;

@@ -9,7 +9,7 @@
 사격,재장전,초,1.8,2.5,1.8,reloadSeconds,float,26.11.30,현재 에셋 값으로 맞춤
 과충전,지속 시간,초,8,8,5,overchargeSeconds,float,26.11.30,현재 에셋 값으로 맞춤
 과충전,발사 간격,초,0.2,0.2,0.168,overchargeFireInterval,float,26.11.30,현재 에셋 값으로 맞춤
-경기,제한 시간,초,300,300,300,matchSeconds,float,27.11.27 / 16:20,
+경기,제한 시간,초,300,300,240,matchSeconds,float,26.12.08,재설계: 연장전이 생겨 4분으로
 경기,지배율 증가,%p/초,1,1,1,dominancePerSecond,float,27.11.27 / 16:20,
 부활,부활 대기,초,5,5,4,respawnSeconds,float,26.11.30,현재 에셋 값으로 맞춤
 부활,부활 보호(최대),초,3,3,2,protectSeconds,float,26.11.30,현재 에셋 값으로 맞춤

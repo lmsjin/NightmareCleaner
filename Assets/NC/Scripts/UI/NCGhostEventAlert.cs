@@ -128,7 +128,7 @@ public class NCGhostEventAlert
         SetText(_warningPanel.Location, camp.Label + " 방");
         SetText(_warningPanel.GhostType, NCHud.GhostLabel(camp.Type) + " ");
         SetText(_warningPanel.GhostCount, NCBalance.Get.GetGhost(camp.Type).count.ToString());
-        SetText(_warningPanel.DominanceBonus, camp.PointsPerKill.ToString("0.#"));
+        SetText(_warningPanel.DominanceBonus, NCBalance.Get.possessSeconds.ToString("0")); // "마리 · 전멸시킨 팀 빙의 N초"(2026-12-08)
     }
 
     private void ShowSpawn(NCSession session, NCGhostCamp camp)
@@ -146,7 +146,7 @@ public class NCGhostEventAlert
 
         _shownSpawnKey = key;
         SetText(_spawnPanel.Location, camp.Label + " 방");
-        SetText(_spawnPanel.Message, $"에 유령 무리 등장 · 남은 {camp.AliveCount}마리");
+        SetText(_spawnPanel.Message, $"에 유령 무리 · 정전! 남은 {camp.AliveCount}마리");
     }
 
     private static void SetActive(Component panel, bool active)

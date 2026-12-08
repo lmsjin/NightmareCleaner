@@ -68,7 +68,7 @@ public class NCAimLine
         }
 
         Vector3 direction = flat / aimDistance;
-        float end = Mathf.Min(aimDistance, balance.shotRange + start);
+        float end = Mathf.Min(aimDistance, balance.RangeOf(me.Role) + start);
         end = Mathf.Min(end, NCBulletSystem.WallDistance(body, direction, end, balance.bulletRadius));
         if (end <= start + MinLength)
         {

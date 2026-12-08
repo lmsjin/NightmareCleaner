@@ -19,6 +19,8 @@ public class NCBulletSystem : NetworkBehaviour
         public Vector3 Direction;
         public float Remaining;
         public int Damage;       // 튕길 때마다 줄어든다
+        public float Speed;      // 역할별 탄속
+        public float GhostMultiplier = 1f; // 역할별 유령 피해 배율(사냥꾼)
         public int Bounces;      // 지금까지 튕긴 횟수
         public bool Overcharged; // 튕긴 뒤 다시 그릴 때 모양·색
     }
@@ -28,6 +30,7 @@ public class NCBulletSystem : NetworkBehaviour
         public NCHealth Player;
         public NCGhost Ghost;
         public int Damage;
+        public float GhostMultiplier;
         public int Slot; // 유령의 공격이면 -1
         public Vector3 Origin; // 공격이 날아온 쪽(피격 방향 표시)
     }
@@ -73,20 +76,35 @@ public class NCBulletSystem : NetworkBehaviour
         // 판정은 몸 중심에서 시작한다: 바로 앞의 대상이나 벽을 총구가 지나쳐도 놓치지 않는다. 사거리는 총구부터 잰다.
         float offset = WallDistance(body, direction, NCMath.FlatDistance(body, muzzle), balance.bulletRadius);
 
-        Bullet bullet = new Bullet
-        {
-            Id = ++_nextId,
-            Slot = shooter.Slot,
-            Position = body,
-            Direction = direction,
-            Remaining = balance.shotRange + offset,
-            Damage = balance.shotDamage,
-            Overcharged = overcharged,
-        };
+        // 역할별 총(2026-12-08): 산탄은 pellets발을 spreadDegrees 안에 고르게 펼친다(무작위 없음 → 재시뮬레이션에도 같다).
+        NCRole role = shooter.Role;
+        NCBalance.RoleStats stats = balance.GetRole(role);
+        int pellets = Mathf.Max(1, stats.pellets);
+        float speed = balance.BulletSpeedOf(role);
+        float range = balance.RangeOf(role) + offset;
 
-        _bullets.Add(bullet);
-        NCSession.Instance.ServerCountShot(shooter.Slot);
-        RpcFire(bullet.Id, shooter.Slot, body, direction, offset, overcharged);
+        for (int p = 0; p < pellets; p++)
+        {
+            float angle = pellets > 1 ? Mathf.Lerp(-0.5f, 0.5f, p / (pellets - 1f)) * stats.spreadDegrees : 0f;
+            Vector3 dir = Quaternion.Euler(0f, angle, 0f) * direction;
+
+            Bullet bullet = new Bullet
+            {
+                Id = ++_nextId,
+                Slot = shooter.Slot,
+                Position = body,
+                Direction = dir,
+                Remaining = range,
+                Damage = balance.DamageOf(role),
+                Speed = speed,
+                GhostMultiplier = stats.ghostDamage,
+                Overcharged = overcharged,
+            };
+
+            _bullets.Add(bullet);
+            NCSession.Instance.ServerCountShot(shooter.Slot); // 명중률은 탄(산탄 한 알) 기준
+            RpcFire(bullet.Id, shooter.Slot, body, dir, range, speed, overcharged, p == 0);
+        }
     }
 
     /// <summary>모든 탄환을 한 Tick 이동시키고 첫 충돌을 모은다.</summary>
@@ -98,10 +116,10 @@ public class NCBulletSystem : NetworkBehaviour
         for (int i = _bullets.Count - 1; i >= 0; i--)
         {
             Bullet bullet = _bullets[i];
-            float step = Mathf.Min(balance.bulletSpeed * Runner.DeltaTime, bullet.Remaining);
+            float step = Mathf.Min(bullet.Speed * Runner.DeltaTime, bullet.Remaining);
             float nearest = WallHit(bullet.Position, bullet.Direction, step, radius, out Vector3 wallNormal);
             bool blocked = nearest < step;
-            Hit hit = new Hit { Damage = bullet.Damage, Slot = bullet.Slot, Origin = bullet.Position - bullet.Direction };
+            Hit hit = new Hit { Damage = bullet.Damage, GhostMultiplier = bullet.GhostMultiplier, Slot = bullet.Slot, Origin = bullet.Position - bullet.Direction };
 
             foreach (NCPlayer player in NCPlayer.All)
             {
@@ -120,6 +138,11 @@ public class NCBulletSystem : NetworkBehaviour
 
             foreach (NCGhost ghost in NCGhost.All)
             {
+                if (ghost.IsPossessed && ghost.Team == NCPlayer.TeamOf(bullet.Slot)) // 우리 편 빙의 유령은 맞지 않는다
+                {
+                    continue;
+                }
+
                 if (Sweep(bullet, ghost.transform.position, radius + balance.GetGhost(ghost.Type).radius, out float distance) && distance < nearest)
                 {
                     nearest = distance;
@@ -141,7 +164,7 @@ public class NCBulletSystem : NetworkBehaviour
             // 벽·가구에 막혔고 남은 튕김이 있으면 반사해서 계속 날아간다(남은 사거리만큼, 피해는 줄어듦).
             if (struck == false && blocked && bullet.Remaining > 0.0001f && TryBounce(bullet, wallNormal, balance))
             {
-                RpcBounce(bullet.Id, bullet.Slot, bullet.Position, bullet.Direction, bullet.Remaining, bullet.Overcharged);
+                RpcBounce(bullet.Id, bullet.Slot, bullet.Position, bullet.Direction, bullet.Remaining, bullet.Speed, bullet.Overcharged);
                 continue;
             }
 
@@ -189,7 +212,7 @@ public class NCBulletSystem : NetworkBehaviour
             {
                 float before = hit.Ghost.Hp;
                 Vector3 position = hit.Ghost.transform.position;
-                float dealt = hit.Ghost.ServerTakeDamage(hit.Damage, hit.Slot);
+                float dealt = hit.Ghost.ServerTakeDamage(hit.Damage * Mathf.Max(0f, hit.GhostMultiplier), hit.Slot);
                 if (dealt > 0f)
                 {
                     RpcHit(hit.Slot, -1, position, hit.Origin, Mathf.RoundToInt(dealt), dealt >= before);
@@ -296,14 +319,17 @@ public class NCBulletSystem : NetworkBehaviour
     // ───────── 연출 ─────────
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-    private void RpcFire(int id, int slot, Vector3 body, Vector3 direction, float offset, NetworkBool overcharged)
+    private void RpcFire(int id, int slot, Vector3 body, Vector3 direction, float range, float speed, NetworkBool overcharged, NetworkBool first)
     {
-        NCBalance balance = NCBalance.Get;
         // 판정과 같은 몸 중심에서 출발시켜 보이는 위치와 판정이 어긋나지 않게 한다.
         // 색은 각 PC가 자기 기준으로 정한다(내 탄·아군 탄·적 탄). 과충전은 모양으로 구분.
-        _shots[id] = NCFx.Launch(body, direction, balance.bulletSpeed, balance.shotRange + offset,
-            overcharged, NCStyle.ShotColor(slot));
-        NCSfx.Shot(body, overcharged);
+        _shots[id] = NCFx.Launch(body, direction, speed, range, overcharged, NCStyle.ShotColor(slot));
+
+        if (first) // 산탄은 한 번 쏠 때 소리·총구 불빛 한 번
+        {
+            NCSfx.Shot(body, overcharged);
+            NCBlackout.NotifyShot(slot, body);
+        }
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -322,14 +348,14 @@ public class NCBulletSystem : NetworkBehaviour
 
     /// <summary>튕김: 지금 탄 그림을 벽에서 끝내고(작은 충돌 연출), 튕긴 방향으로 남은 거리만큼 새로 띄운다.</summary>
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-    private void RpcBounce(int id, int slot, Vector3 position, Vector3 direction, float remaining, NetworkBool overcharged)
+    private void RpcBounce(int id, int slot, Vector3 position, Vector3 direction, float remaining, float speed, NetworkBool overcharged)
     {
         if (_shots.TryGetValue(id, out NCFxShot shot) && shot != null)
         {
             shot.StopAt(position, true);
         }
 
-        _shots[id] = NCFx.Launch(position, direction, NCBalance.Get.bulletSpeed, remaining,
+        _shots[id] = NCFx.Launch(position, direction, speed, remaining,
             overcharged, NCStyle.ShotColor(slot));
     }
 

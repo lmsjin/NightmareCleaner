@@ -26,10 +26,10 @@ public class NCGun : NetworkBehaviour
     public float OverchargeRemaining => IsOvercharged ? OverchargeTimer.RemainingTime(Runner) ?? 0f : 0f;
     public float OverchargeRatio => Mathf.Clamp01(OverchargeRemaining / NCBalance.Get.overchargeSeconds);
     public bool IsReloading => ReloadTimer.IsRunning;
-    public int MagazineSize => NCBalance.Get.magazineSize;
+    public int MagazineSize => NCBalance.Get.MagazineOf(_player.Role);
 
     public float ReloadRatio => IsReloading
-        ? Mathf.Clamp01(1f - (ReloadTimer.RemainingTime(Runner) ?? 0f) / NCBalance.Get.reloadSeconds)
+        ? Mathf.Clamp01(1f - (ReloadTimer.RemainingTime(Runner) ?? 0f) / NCBalance.Get.ReloadOf(_player.Role))
         : 0f;
 
     private NCPlayer _player;
@@ -124,7 +124,7 @@ public class NCGun : NetworkBehaviour
         }
 
         bool overcharged = IsOvercharged;
-        FireCooldown = TickTimer.CreateFromSeconds(Runner, overcharged ? balance.overchargeFireInterval : balance.fireInterval);
+        FireCooldown = TickTimer.CreateFromSeconds(Runner, overcharged ? balance.overchargeFireInterval : balance.FireIntervalOf(_player.Role));
         ShotCount++;
         if (overcharged == false)
         {
@@ -145,6 +145,6 @@ public class NCGun : NetworkBehaviour
 
     private void StartReload()
     {
-        ReloadTimer = TickTimer.CreateFromSeconds(Runner, NCBalance.Get.reloadSeconds);
+        ReloadTimer = TickTimer.CreateFromSeconds(Runner, NCBalance.Get.ReloadOf(_player.Role));
     }
 }

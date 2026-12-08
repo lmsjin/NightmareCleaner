@@ -541,6 +541,10 @@ MonoBehaviour:
   _AliveCount: 0
   _RewardCount: 0
   _RewardSlot: 0
+  _ClearCount: 0
+  _ClearTeam: 0
+  _ClearStolen:
+    _value: 0
 --- !u!114 &128537743
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3730,6 +3734,7 @@ GameObject:
   - component: {fileID: 801597747}
   - component: {fileID: 801597746}
   - component: {fileID: 801597749}
+  - component: {fileID: 801597750}
   m_Layer: 0
   m_Name: Session
   m_TagString: Untagged
@@ -3753,7 +3758,7 @@ MonoBehaviour:
   _Phase: 0
   _Cause: 0
   _Zone: 0
-  _WinnerSlot: 0
+  _WinnerTeam: 0
   _Dominance: []
   _Kills: 
   _Deaths: 
@@ -3763,7 +3768,6 @@ MonoBehaviour:
   _ZoneSeconds: []
   _EventPhase: 0
   _EventCamp: 0
-  _EventGain: []
   _PartnerLeftCount: 0
 --- !u!114 &801597747
 MonoBehaviour:
@@ -3784,6 +3788,7 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 801597746}
   - {fileID: 801597749}
+  - {fileID: 801597750}
   ForceRemoteRenderTimeframe: 0
 --- !u!4 &801597748
 Transform:
@@ -3812,6 +3817,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 49c252ff44b44a94f814d18921794407, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NCBulletSystem
+--- !u!114 &801597750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801597745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 908b49efae866e24dbda56aa30e0a606, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NCZone
+  _Owner: 0
+  _CaptureTeam: 0
+  _Capture: 0
+  _FlipCount: 0
+  _Overtime:
+    _value: 0
 --- !u!1 &821890724
 GameObject:
   m_ObjectHideFlags: 0
@@ -5514,6 +5537,10 @@ MonoBehaviour:
   _AliveCount: 0
   _RewardCount: 0
   _RewardSlot: 0
+  _ClearCount: 0
+  _ClearTeam: 0
+  _ClearStolen:
+    _value: 0
 --- !u!114 &1385962334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6132,6 +6159,10 @@ MonoBehaviour:
   _AliveCount: 0
   _RewardCount: 0
   _RewardSlot: 0
+  _ClearCount: 0
+  _ClearTeam: 0
+  _ClearStolen:
+    _value: 0
 --- !u!1 &1543646096
 GameObject:
   m_ObjectHideFlags: 0
@@ -6175,6 +6206,10 @@ MonoBehaviour:
   _AliveCount: 0
   _RewardCount: 0
   _RewardSlot: 0
+  _ClearCount: 0
+  _ClearTeam: 0
+  _ClearStolen:
+    _value: 0
 --- !u!4 &1543646098
 Transform:
   m_ObjectHideFlags: 0
@@ -8937,6 +8972,10 @@ MonoBehaviour:
   _AliveCount: 0
   _RewardCount: 0
   _RewardSlot: 0
+  _ClearCount: 0
+  _ClearTeam: 0
+  _ClearStolen:
+    _value: 0
 --- !u!114 &2020434944
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9125,6 +9164,10 @@ MonoBehaviour:
   _AliveCount: 0
   _RewardCount: 0
   _RewardSlot: 0
+  _ClearCount: 0
+  _ClearTeam: 0
+  _ClearStolen:
+    _value: 0
 --- !u!4 &2125786260
 Transform:
   m_ObjectHideFlags: 0
