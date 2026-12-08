@@ -12,17 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41b4be81fe79ece4b85ffeb6d6fd396c, type: 3}
   m_Name: NCBalance
   m_EditorClassIdentifier: Assembly-CSharp::NCBalance
-  soloTest: 0
+  soloTest: 1
   soloDummy: 2
   dummyAimJitter: 0.6
   dummyStrafeSeconds: 1.2
-  teamSize: 2
+  teamSize: 1
   teamSpawnSpacing: 1.5
   countdownSeconds: 3
   matchSeconds: 240
   dominancePerSecond: 1
   captureRadius: 4
   messageSeconds: 2
+  zoneNeutralCaptureSeconds: 3
+  zoneCaptureSeconds: 5
+  zoneCaptureDecayPerSecond: 0.35
+  overtimeGraceSeconds: 2
+  overtimeMaxSeconds: 60
   playerMaxHp: 100
   playerMoveSpeed: 5
   playerRadius: 0.35
@@ -45,6 +50,59 @@ MonoBehaviour:
   dashDistance: 3.5
   dashSeconds: 0.2
   dashCooldownSeconds: 4.5
+  possessSeconds: 30
+  possessHp: 220
+  possessSpeed: 3.6
+  possessDamage: 14
+  possessContactInterval: 0.9
+  possessDetectRange: 8
+  stealDamageShare: 0.5
+  blackoutEnabled: 1
+  blackoutDarkness: 0.93
+  flashlightRange: 8
+  flashlightHalfAngle: 30
+  flashlightAuraRadius: 1.4
+  muzzleRevealRadius: 2.2
+  muzzleRevealSeconds: 0.7
+  vanguard:
+    displayName: "\uB3CC\uACA9"
+    hp: 1.25
+    moveSpeed: 0.92
+    damage: 0.45
+    fireInterval: 2.7
+    magazine: 0.5
+    reload: 1.1
+    range: 0.6
+    bulletSpeed: 1
+    pellets: 5
+    spreadDegrees: 26
+    ghostDamage: 1
+  marksman:
+    displayName: "\uC0AC\uC218"
+    hp: 0.8
+    moveSpeed: 1
+    damage: 1.7
+    fireInterval: 2
+    magazine: 0.67
+    reload: 1.05
+    range: 1.45
+    bulletSpeed: 1.5
+    pellets: 1
+    spreadDegrees: 0
+    ghostDamage: 1
+  hunter:
+    displayName: "\uC0AC\uB0E5\uAFBC"
+    hp: 0.9
+    moveSpeed: 1.12
+    damage: 0.85
+    fireInterval: 0.85
+    magazine: 1.17
+    reload: 0.9
+    range: 0.9
+    bulletSpeed: 1.15
+    pellets: 1
+    spreadDegrees: 0
+    ghostDamage: 2.2
   speedRewardMultiplier: 1.2
   speedRewardSeconds: 12
   healthRewardAmount: 20
@@ -58,7 +116,6 @@ MonoBehaviour:
     killHeal: 5
     radius: 0.45
     bodyScale: 1
-    eventBonus: 15
   fast:
     count: 3
     hp: 60
@@ -68,7 +125,6 @@ MonoBehaviour:
     killHeal: 8
     radius: 0.4
     bodyScale: 0.8
-    eventBonus: 18
   tank:
     count: 1
     hp: 200
@@ -78,7 +134,6 @@ MonoBehaviour:
     killHeal: 20
     radius: 0.65
     bodyScale: 1.5
-    eventBonus: 18
   ghostDetectRange: 6
   ghostChaseMargin: 3
   ghostLostSeconds: 1.5
