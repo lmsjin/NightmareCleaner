@@ -73,6 +73,7 @@ public class NCHud
 
     // 2026-12-08 재설계: 점령 상태 줄은 주인·빼앗기 진행도·연장전, 그 아래 빙의 유령 남은 시간
     private readonly TextMeshProUGUI _possessText;
+    private readonly NCCaptureBar _captureBar; // 점령 진행 게이지(점령 상태 글자 밑에 깔림)
     private int _shownZoneKey = int.MinValue;
     private int _shownPossessKey = -1;
     private int _seenFlips = -1;
@@ -116,11 +117,15 @@ public class NCHud
         // 상단: 시간 · 점령 상태(시간 칸 바로 아래, 프리팹에 없어 코드로 만든다) · 1P·2P 지배율(프리팹 바)
         _timeText = _view.TimeText;
         _view.TimeLabel.text = "남은 시간";
-        _zoneText = NCUiKit.NewText("ZoneText", _timeText.transform.parent, "", NCStyle.FontGuide, NCStyle.Text, style: FontStyles.Bold);
-        NCUiKit.Place(_zoneText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(460f, 36f));
-        _possessText = NCUiKit.NewText("PossessText", _timeText.transform.parent, "", NCStyle.FontGuide * 0.85f, NCStyle.GhostTelegraph, style: FontStyles.Bold);
-        NCUiKit.Place(_possessText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -54f), new Vector2(460f, 30f));
+        _captureBar = new NCCaptureBar(_timeText.transform.parent, new Vector2(0f, -30f), new Vector2(600f, 52f)); // 글자보다 먼저 만들어 밑에 깔린다(시간 칸이 약 0.63배로 줄어 있어 크게 잡는다)
+        _zoneText = NCUiKit.NewText("ZoneText", _timeText.transform.parent, "", NCStyle.FontGuide * 1.4f, NCStyle.Text, style: FontStyles.Bold);
+        NCUiKit.Place(_zoneText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -30f), new Vector2(580f, 52f)); // 게이지 바 안에 쓴다
+        _possessText = NCUiKit.NewText("PossessText", _timeText.transform.parent, "", NCStyle.FontGuide * 1.1f, NCStyle.GhostTelegraph, style: FontStyles.Bold);
+        NCUiKit.Place(_possessText.rectTransform, new Vector2(0.5f, 0f), new Vector2(500f, -30f), new Vector2(360f, 40f)); // 게이지 바 오른쪽(아래는 유령 예고 패널 자리라 좁다)
+        _possessText.alignment = TextAlignmentOptions.Left;
         FitOneLine(_zoneText);
+        _zoneText.outlineWidth = 0.22f; // 노란 게이지 위의 흰 글자도 읽히게
+        _zoneText.outlineColor = new Color32(0, 0, 0, 230);
         FitOneLine(_possessText);
         // 유령 이벤트 배너는 시간 칸이 든 아트 패널(축소됨)이 아니라 HUD 루트 기준으로 둔다
         _ghostAlert = new NCGhostEventAlert(root, _view.GhostWarningPanel, _view.GhostSpawnPanel);
@@ -401,7 +406,7 @@ public class NCHud
         bool zoneReady = owner != null && owner.Object != null && owner.Object.IsValid;
         // 값이 바뀔 때만 글자를 새로 만든다.
         int labelKey = zoneReady
-            ? ((((int)session.Zone * 3 + owner.Owner + 1) * 3 + owner.CaptureTeam + 1) * 101 + Mathf.FloorToInt(owner.Capture * 100f)) * 2 + (owner.Overtime ? 1 : 0)
+            ? ((((int)session.Zone * 3 + owner.Owner + 1) * 3 + owner.CaptureTeam + 1) * 2 + (owner.Capture > 0f ? 1 : 0)) * 2 + (owner.Overtime ? 1 : 0)
             : -1 - (int)session.Zone;
         if (labelKey != _shownZoneKey)
         {
@@ -415,6 +420,12 @@ public class NCHud
         if (zoneReady && owner.Overtime)
         {
             color = Color.Lerp(color, NCStyle.Danger, Mathf.PingPong(Time.time * 3f, 1f) * 0.6f);
+        }
+
+        // 빼앗는 중이면 게이지 바를 보이고 글자는 바 위에서 흰색으로(2026-12-08: 퍼센트 대신 바)
+        if (_captureBar.Tick(zoneReady ? owner : null, session.Zone == NCZoneState.Contested))
+        {
+            color = NCStyle.Text;
         }
 
         _zoneText.color = color;
@@ -472,11 +483,10 @@ public class NCHud
         }
         else if (owner.CaptureTeam >= 0 && owner.Capture > 0f)
         {
-            int percent = Mathf.FloorToInt(owner.Capture * 100f);
             string verb = owner.Owner >= 0 ? "빼앗는 중" : "점령 중";
             text = owner.Owner >= 0
-                ? $"{NCStyle.TeamName(owner.Owner)} 구역 · {NCStyle.TeamName(owner.CaptureTeam)} {verb} {percent}%"
-                : $"{NCStyle.TeamName(owner.CaptureTeam)} {verb} {percent}%";
+                ? $"{NCStyle.TeamName(owner.Owner)} 구역 · {NCStyle.TeamName(owner.CaptureTeam)} {verb}"
+                : $"{NCStyle.TeamName(owner.CaptureTeam)} {verb}";
         }
         else
         {
