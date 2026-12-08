@@ -264,4 +264,37 @@ public static class NCUiKit
 
         return view;
     }
+
+    /// <summary>
+    /// 아트 프리팹 조작 안내 패널(ControlsGuide_panel)에 없는 항목을 아랫줄에 코드로 넣는다: 왼쪽 "우클릭 대쉬", 오른쪽 "Tab 미니맵".
+    /// 인게임 HUD(UI_Entry)와 타이틀 설정창(UI_Option_M)이 같이 쓴다(두 패널 배치가 같음, 2026-12-08).
+    /// 아랫줄은 재장전이 왼쪽부터 차 있어 오른쪽으로 밀어 대쉬 자리를 만든다(밀지 않으면 대쉬 키가 R 키와 겹친다).
+    /// 미니맵은 과충전(Q) 안내를 지운 오른쪽 빈자리에 둔다. 같은 패널에 두 번 불러도 한 번만 넣는다.
+    /// </summary>
+    public static void AddControlGuides(RectTransform controls)
+    {
+        if (controls == null || controls.Find("KeyDash") != null)
+        {
+            return;
+        }
+
+        const float shift = 80f;
+        if (controls.Find("reload") is RectTransform reload) // 과충전(Q) 안내는 2026-12-07 프리팹에서 지움
+        {
+            reload.anchoredPosition += new Vector2(shift, 0f);
+        }
+
+        // 키캡 폭은 영문 글자 수 기준이라 한글 "우클릭"이 넘친다 → 폭을 직접 준다.
+        RectTransform key = NewKeyCap("KeyDash", controls, "우클릭", 34f);
+        Place(key, new Vector2(0.5f, 0.5f), new Vector2(-245f, -39f), new Vector2(88f, 34f));
+
+        TextMeshProUGUI text = NewText("DashText", controls, "대쉬", NCStyle.FontGuide, NCStyle.Text, TextAlignmentOptions.Left, FontStyles.Bold);
+        Place(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-150f, -36f), new Vector2(70f, 34f));
+
+        RectTransform tabKey = NewKeyCap("KeyMinimap", controls, "Tab", 34f);
+        Place(tabKey, new Vector2(0.5f, 0.5f), new Vector2(150f, -39f), new Vector2(68f, 34f));
+
+        TextMeshProUGUI tabText = NewText("MinimapText", controls, "미니맵", NCStyle.FontGuide, NCStyle.Text, TextAlignmentOptions.Left, FontStyles.Bold);
+        Place(tabText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(250f, -36f), new Vector2(100f, 34f));
+    }
 }

@@ -9,8 +9,11 @@ public class NCOptionView : MonoBehaviour
     [SerializeField] private Button _exitButton;       // 나가기 → UI_Popup
     [SerializeField] private Slider _bgmSlider;        // 배경음악 음량
     [SerializeField] private Slider _effectSlider;     // 효과음 음량
+    [Tooltip("조작 안내 패널(ControlsGuide_panel). 있으면 대쉬·미니맵 안내를 코드로 덧붙인다(NCUiKit.AddControlGuides). 없으면 비움")]
+    [SerializeField] private RectTransform _controlsGuide;
 
     public Button ContinueButton => _continueButton;
+    public RectTransform ControlsGuide => _controlsGuide;
     public Button ExitButton => _exitButton;
     public Slider BgmSlider => _bgmSlider;
     public Slider EffectSlider => _effectSlider;

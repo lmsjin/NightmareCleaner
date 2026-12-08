@@ -56,6 +56,7 @@ public class NCMainScreen : MonoBehaviour
             if (_option.ExitButton != null) _option.ExitButton.onClick.AddListener(CloseSetting);
             NCMenuScreen.BindVolume(_option.BgmSlider, NCAudioSettings.Bgm, v => NCAudioSettings.Bgm = v);
             NCMenuScreen.BindVolume(_option.EffectSlider, NCAudioSettings.Effect, v => NCAudioSettings.Effect = v);
+            NCUiKit.AddControlGuides(_option.ControlsGuide); // 인게임과 같은 "우클릭 대쉬"·"Tab 미니맵"
         }
 
         _option.transform.SetAsLastSibling();

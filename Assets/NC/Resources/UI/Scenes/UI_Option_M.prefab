@@ -1507,6 +1507,7 @@ MonoBehaviour:
   _exitButton: {fileID: 0}
   _bgmSlider: {fileID: 3768707007321600489}
   _effectSlider: {fileID: 8655970463927099453}
+  _controlsGuide: {fileID: 1041668292679490382}
 --- !u!224 &2060505677861473577 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8799502892808657578, guid: ce9b3a99454be0049b71c6912e25b995, type: 3}
