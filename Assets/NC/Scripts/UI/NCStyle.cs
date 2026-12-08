@@ -48,6 +48,9 @@ public static class NCStyle
     /// <summary>편 이름: 1:1이면 "1P"·"2P", 2:2면 "1팀"·"2팀".</summary>
     public static string TeamName(int team) => NCBalance.Get.teamSize > 1 ? $"{team + 1}팀" : $"{team + 1}P";
 
+    /// <summary>주어 꼴: "1팀이" / "1P가"(1:1의 "P"는 받침이 없어 "가").</summary>
+    public static string TeamSubject(int team) => NCBalance.Get.teamSize > 1 ? $"{team + 1}팀이" : $"{team + 1}P가";
+
     public static Color Hex(string hex, float alpha = 1f)
     {
         ColorUtility.TryParseHtmlString("#" + hex, out Color color);

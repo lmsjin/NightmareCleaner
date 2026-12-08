@@ -562,7 +562,7 @@ public class NCHud
             if (playing && _seenFlips >= 0 && zone.FlipCount > _seenFlips && zone.Owner >= 0)
             {
                 bool ours = NCPlayer.Local == null || NCPlayer.Local.Team == zone.Owner;
-                ShowMessage(ours ? "중앙을 차지했습니다!" : $"{NCStyle.TeamName(zone.Owner)}이 중앙을 빼앗았습니다", ours ? NCStyle.TeamColor(zone.Owner) : NCStyle.Danger);
+                ShowMessage(ours ? "중앙을 차지했습니다!" : $"{NCStyle.TeamSubject(zone.Owner)} 중앙을 빼앗았습니다", ours ? NCStyle.TeamColor(zone.Owner) : NCStyle.Danger);
                 NCUi.PlaySound(NCSound.Tick);
             }
 

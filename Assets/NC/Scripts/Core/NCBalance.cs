@@ -35,8 +35,8 @@ public class NCBalance : ScriptableObject
     public float dummyStrafeSeconds = 1.2f;
 
     [Header("팀 (시험 중)")]
-    [Tooltip("한 팀 인원. 1 = 1:1, 2 = 2:2. 팀 = 슬롯 % 2(슬롯 0·2 = 1팀, 1·3 = 2팀)")]
-    [Range(1, 2)] public int teamSize = 2;
+    [Tooltip("한 팀 인원. 1 = 1:1(기본), 2 = 2:2(시험 중, 2026-12-08 제출 빌드는 1:1). 팀 = 슬롯 % 2(슬롯 0·2 = 1팀, 1·3 = 2팀)")]
+    [Range(1, 2)] public int teamSize = 1;
     [Tooltip("같은 팀 두 번째 사람(슬롯 2·3)이 팀 스폰 지점에서 옆으로 떨어져 서는 거리")]
     public float teamSpawnSpacing = 1.5f;
 
