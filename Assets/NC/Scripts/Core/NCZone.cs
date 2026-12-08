@@ -5,7 +5,7 @@ using UnityEngine;
 /// 중앙 점령지의 주인·빼앗기 진행도·연장전(2026-12-08 재설계). 씬 Session 오브젝트에 NCSession과 함께 붙는다.
 ///  - 주인이 없을 때 한 팀만 서 있으면 zoneNeutralCaptureSeconds 뒤 그 팀 구역이 된다.
 ///  - 상대 팀 구역은 한 팀만 zoneCaptureSeconds 동안 서 있어야 빼앗는다. 다른 팀이 진행해 둔 것이 있으면 먼저 깎는다.
-///  - 지배율은 구역 주인 팀만 오른다. 주인은 구역을 비워도 오르고(유령 사냥을 갈 수 있다), 대치 중엔 아무도 오르지 않는다.
+///  - 지배율은 구역 주인 팀만 오른다. 주인은 구역을 비워도(유령 사냥을 갈 수 있다), 대치 중에도 오르고, 상대만 구역에 있어 빼앗기 게이지가 차는 동안만 멈춘다.
 ///  - 연장전: 시간이 끝났을 때 지고 있는 팀이 구역 안에 있으면(같으면 늘) 계속된다. 비운 채 overtimeGraceSeconds가 지나면 끝.
 /// 판정은 Host만(NCSession.TickMatch ③~⑤가 부른다), 화면은 [Networked] 값을 읽는다.
 /// </summary>
@@ -99,7 +99,9 @@ public class NCZone : NetworkBehaviour
             Decay(balance, dt);
         }
 
-        return contested ? -1 : Owner;
+        // 2026-12-08 사용자 요청: 대치 중에도 주인 점수는 오르고, 상대만 구역에 있어 게이지가 차는 동안만 멈춘다.
+        bool enemyAlone = a != b && Owner >= 0 && (a ? 0 : 1) != Owner;
+        return enemyAlone ? -1 : Owner;
     }
 
     private float CaptureSeconds(NCBalance balance) => Mathf.Max(0.1f, Owner < 0 ? balance.zoneNeutralCaptureSeconds : balance.zoneCaptureSeconds);
