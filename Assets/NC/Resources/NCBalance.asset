@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41b4be81fe79ece4b85ffeb6d6fd396c, type: 3}
   m_Name: NCBalance
   m_EditorClassIdentifier: Assembly-CSharp::NCBalance
-  soloTest: 1
+  soloTest: 0
   soloDummy: 2
   dummyAimJitter: 0.6
   dummyStrafeSeconds: 1.2
