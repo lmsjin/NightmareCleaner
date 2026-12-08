@@ -327,7 +327,8 @@ public class NCBulletSystem : NetworkBehaviour
 
         if (first) // 산탄은 한 번 쏠 때 소리·총구 불빛 한 번
         {
-            NCSfx.Shot(body, overcharged);
+            NCPlayer shooter = NCPlayer.FindBySlot(slot);
+            NCSfx.Shot(body, overcharged, shooter != null ? shooter.Role : NCRole.Marksman); // 역할별 격발음
             NCBlackout.NotifyShot(slot, body);
         }
     }

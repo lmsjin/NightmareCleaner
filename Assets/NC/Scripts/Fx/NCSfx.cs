@@ -33,7 +33,13 @@ public static class NCSfx
     private static readonly float[] KindVolumes = { 0.35f, 0.55f, 0.55f, 0.6f, 0.25f, 0.4f, 0.55f, 0.55f, 0.6f, 0.6f };
     private const int FirstAlertKind = (int)NCSfxKind.ZoneEnter; // 여기부터는 알림음: 음 높이를 흔들지 않는다
 
+    // 역할별 격발음(NCRole 순서: 돌격·사수·사냥꾼). 같은 계열에서 살짝 다르게(2026-12-08).
+    private static readonly string[] RoleShotNames = { "vanguard", "marksman", "hunter" };
+    private static readonly float[] RoleShotVolumes = { 1.3f, 1.6f, 1.5f }; // 2026-12-08 사용자 "격발음이 작음"으로 키움(돌격은 파일 자체가 묵직·커서 배율은 낮게)
+    private static readonly float[] RoleOverchargePitches = { 0.9f, 1f, 1.1f }; // 과충전탄은 공통 소리에 음 높이만
+
     private static AudioClip[] _shots;
+    private static AudioClip[][] _roleShots;
     private static AudioClip[] _kinds;
     private static AudioClip[] _overcharged;
     private static AudioSource[] _voices;
@@ -45,6 +51,16 @@ public static class NCSfx
     {
         _shots ??= Load("shot_1", "shot_2", "shot_3");
         _overcharged ??= Load("shot_over_1", "shot_over_2");
+        if (_roleShots == null)
+        {
+            _roleShots = new AudioClip[RoleShotNames.Length][];
+            for (int r = 0; r < RoleShotNames.Length; r++)
+            {
+                string n = "shot_" + RoleShotNames[r] + "_";
+                AudioClip[] clips = Load(n + "1", n + "2", n + "3");
+                _roleShots[r] = clips.Length > 0 ? clips : _shots; // 없으면 공통 소리
+            }
+        }
 
         _kinds ??= Load("hit", "kill", "hurt", "death", "ghost_hit", "zone_enter", "zone_take", "zone_lose", "ghost_warn", "ghost_spawn");
 
@@ -65,18 +81,19 @@ public static class NCSfx
         }
     }
 
-    public static void Shot(Vector3 position, bool overcharged)
+    public static void Shot(Vector3 position, bool overcharged, NCRole role = NCRole.Marksman)
     {
         Preload();
 
-        AudioClip[] clips = overcharged ? _overcharged : _shots;
+        int r = Mathf.Clamp((int)role, 0, RoleShotNames.Length - 1);
+        AudioClip[] clips = overcharged ? _overcharged : _roleShots[r];
         if (clips.Length == 0)
         {
             return;
         }
 
         Vector3 offset = NCPlayer.Local != null ? NCMath.Flat(position - NCPlayer.Local.transform.position) : Vector3.zero;
-        float volume = VolumeAt(offset.magnitude) * (overcharged ? OverchargeVolume : ShotVolume);
+        float volume = VolumeAt(offset.magnitude) * (overcharged ? OverchargeVolume : ShotVolume) * RoleShotVolumes[r];
         if (volume <= 0.001f)
         {
             return;
@@ -91,7 +108,7 @@ public static class NCSfx
 
         _lastClip = index;
 
-        PlayClip(clips[index], volume, PanAt(offset.x));
+        PlayClip(clips[index], volume, PanAt(offset.x), true, overcharged ? RoleOverchargePitches[r] : 1f);
     }
 
     /// <summary>내 화면에서 일어난 일(거리와 무관).</summary>
@@ -118,14 +135,14 @@ public static class NCSfx
         }
     }
 
-    private static void PlayClip(AudioClip clip, float volume, float pan, bool jitter = true)
+    private static void PlayClip(AudioClip clip, float volume, float pan, bool jitter = true, float pitch = 1f)
     {
         AudioSource voice = _voices[_nextVoice];
         _nextVoice = (_nextVoice + 1) % VoiceCount;
         voice.clip = clip;
         voice.volume = volume * NCAudioSettings.Effect; // 설정창 효과음 음량
         voice.panStereo = pan;
-        voice.pitch = jitter ? 1f + Random.Range(-PitchJitter, PitchJitter) : 1f;
+        voice.pitch = pitch * (jitter ? 1f + Random.Range(-PitchJitter, PitchJitter) : 1f);
         voice.Play();
     }
 
