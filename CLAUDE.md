@@ -86,6 +86,7 @@
 | `UI/NCAimLine` | 조준선(내 화면만): 총구 앞에서 조준점까지 탄이 날아갈 길을 월드 LineRenderer로 그린다. 탄과 같은 경로(몸 중심·총구 높이에서 조준점 쪽 수평, `NCBulletSystem.ServerFire`)이고 끝은 조준점·사거리·벽(`WallDistance`) 중 가까운 곳. 끝 높이는 조준점 평면(발 + 1m)이라 선 끝이 조준점 원에 닿는다. 평소 흰색 반투명, 과충전 청록, 재장전 중·탄 없음은 옅게. 상대 조준선은 그리지 않는다. `NCHud`가 조준점과 같은 조건으로 부른다 |
 | `UI/NCHitFeedback` | 명중 표시·피해 숫자·피격 번쩍임과 방향(내 화면만). `NCBulletSystem.RpcHit`이 호출. 조준이 흔들리므로 카메라는 흔들지 않는다 |
 | `Fx/NCSfx` | 사격·명중·처치·피격·사망음(`NC/Resources/Audio`). 대기실·결과 소리 4개(`bgm_*`)는 `NCUi`가 루트 `Assets/Resources/Audio`에서 읽는다. 음량·거리 상수는 파일 상단 |
+| `Fx/NCMusic` | 배경음악(내 PC만, 2026-12-08). 씬에 붙이지 않고 스스로 생겨 씬이 바뀌어도 남음(`RuntimeInitializeOnLoadMethod`·`DontDestroyOnLoad`). 타이틀·접속·대기실 = `NC/Resources/Audio/Music/bgm_title`, 카운트다운·경기 = `bgm_ingame`, 결과 = 끔(승리·패배 소리만). 곡이 바뀔 때 1초 크로스페이드, 같은 곡이면 이어 틂. 음량 = 0.5 × 설정창 배경음악(`NCAudioSettings.Bgm`, 매 프레임 반영). 곡을 바꾸려면 같은 이름으로 덮어쓴다(가져오기: Vorbis 0.7·Streaming) |
 | `Editor/NCBuildTool` | 팀 배포 빌드: Windows 64비트 빌드 → `Builds/MansionClash_v{버전}_{날짜}/` + 같은 이름 zip(BurstDebug 폴더 제외, 압축 풀면 바로 exe). **테스트 빌드**(권장, 이름에 `_test`): `MansionClash_Data/NC_SoloDefault` 표시 파일을 넣어 exe를 켜면 허수아비 모드(친구가 들어오면 자리를 넘겨 2인도 됨). **정식 빌드**: 표시 파일 없음, soloTest가 켜져 있으면 거부. 메뉴 `NC/빌드 → zip 만들기`(버전 마지막 자리 올릴지 묻고, soloTest 켜져 있으면 거부). 스크립트에서는 `NCBuildTool.Build(bumpVersion, out error)` |
 
 ## 네트워크 규칙

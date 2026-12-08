@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 내 PC의 음량 설정(설정창 슬라이더). PlayerPrefs에 저장해 다음 실행에도 남는다. 네트워크와 무관.
-///  - Bgm: 대기실·결과 음악(NCUi.PlaySound의 bgm_* 소리)
+///  - Bgm: 배경음악(NCMusic) + 대기실·결과 알림음(NCUi.PlaySound의 bgm_* 소리)
 ///  - Effect: 사격·명중·피격 등 효과음(NCSfx)
 /// </summary>
 public static class NCAudioSettings
