@@ -8,14 +8,14 @@
 ## 개요
 - PC 1:1 실시간 거점전 슈팅, 쿼터뷰(**2026-12-08부터 1:1 기준 개발**, 제출 빌드도 1:1. 2:2는 `teamSize` 2로 시험 중). Unity 6000.3.12f1, URP, Input System, Photon Fusion 2(Host 모드, 4인).
 - 한 줄 정체성(2026-12-08): "유령과 어둠을 써서 가운데를 뺏어 오는 게임". 참고한 규칙 구조: 오버워치 쟁탈(빼앗기→쌓기·연장전), 롤 바론(중립 목표 → 팀 강화), 브롤스타즈(짧은 판·역할).
-- 중앙홀을 **빼앗은 팀(구역 주인)만** 지배율이 초당 1%p 오른다(주인은 구역을 비워도·대치 중에도·상대가 빼앗는 중에도 오름, 2026-12-08 사용자 요청). 100% 즉시 승리. 4분이 끝날 때 지고 있는 팀이 구역에 있으면 **연장전**, 비운 채 2초 지나면 앞선 팀 승. 무승부는 연장전 60초 끝까지 같고 주인도 없을 때만.
+- 중앙홀을 **빼앗은 팀(구역 주인)만** 지배율이 초당 1%p 오른다(주인은 구역을 비워도·대치 중에도·상대가 빼앗는 중에도 오름, 2026-12-08 사용자 요청). 100% 즉시 승리(단, **추가 시간**: 상대가 구역 위에 있으면 99%에서 멈추고 상대가 비우면 100%, `dominanceHoldCap`, 2026-12-08 사용자 요청). 4분이 끝날 때 지고 있는 팀이 구역에 있으면 **연장전**, 비운 채 2초 지나면 앞선 팀 승. 무승부는 연장전 60초 끝까지 같고 주인도 없을 때만.
 - **실제 게임은 `Assets/NC`다.** 옛 싱글 게임(코드·씬·리소스)은 2026-11-26에 삭제했다. 나중에 쓸 캐릭터·유령 모델과 BGM은 `Assets/Art_Reserve`, `Assets/UnityChan`에 보관한다(빌드에 들어가지 않도록 `Resources` 밖에 둔다).
 - 씬: `NC_Title` → `NC_Game`(접속·대기실·경기·결과가 모두 이 씬)
 
 ## 기획서와 다른 결정
 | 항목 | 기획서 | 현재 |
 |---|---|---|
-| **점령 규칙**(2026-12-08 재설계) | 혼자 서 있으면 오름 | `Core/NCZone`(Session 오브젝트): 주인 없는 구역은 한 팀만 `zoneNeutralCaptureSeconds` 3초, 상대 구역은 `zoneCaptureSeconds` 5초 서 있어야 빼앗음(상대 진행분은 먼저 깎음, 비우면 초당 0.35 감소). **지배율은 주인 팀만** 오름(구역을 비워도·대치 중에도·상대가 빼앗는 중에도 오름). 빙의 유령도 구역 인원으로 셈. 원 색 = 주인 팀 색 |
+| **점령 규칙**(2026-12-08 재설계) | 혼자 서 있으면 오름 | `Core/NCZone`(Session 오브젝트): 주인 없는 구역은 한 팀만 `zoneNeutralCaptureSeconds` 3초, 상대 구역은 `zoneCaptureSeconds` 5초 서 있어야 빼앗음(상대 진행분은 먼저 깎음, 비우면 초당 0.35 감소). **지배율은 주인 팀만** 오름(구역을 비워도·대치 중에도·상대가 빼앗는 중에도 오름). **추가 시간**: 상대(빙의 유령 포함)가 구역 위에 있으면 주인 지배율이 `dominanceHoldCap` 99%에서 멈춤(이미 넘었으면 그대로), 상태 줄에 "추가 시간 · …" 깜빡임(`NCSession.IsOnHold`). 빙의 유령도 구역 인원으로 셈. 원 색 = 주인 팀 색 |
 | **연장전**(2026-12-08) | 무승부 | 시간 종료 때 지고 있는 팀이 구역에 있으면(동점이면 늘) 계속, 비운 채 `overtimeGraceSeconds` 2초 지나면 앞선 팀 승(`NCEndCause.Overtime`). `overtimeMaxSeconds` 60초면 앞선 팀, 동점이면 구역 주인 승. 둘 다 없을 때만 무승부 |
 | **빙의**(2026-12-08, 바론 방식) | 마리당 지배율 | 유령 무리를 전멸시킨(막타) 팀에게 **같은 편 유령 하나**(`possess*`: 30초·체력 220·속도 3.6·접촉 14). 감지 8 안의 보이는 적을 쫓고, 없으면 점령지로 가서 팀 인원으로 선다. 아군 탄에 안 맞고 아군을 안 때림. 팀마다 하나(새로 얻으면 교체). 그 팀이 무리에 준 피해가 `stealDamageShare` 50% 미만이면 "가로챔!" 알림(`NCGhostCamp.ClearCount/ClearTeam/ClearStolen`). `NCGhost.Team`(-1 중립) |
 | **정전**(2026-12-08) | 없음 | 무리가 남아 있는 방은 어둡게(`Fx/NCBlackout` + 셰이더 `NC/Darkness`, 재질 `Resources/Fx/NC_Darkness`, 내 화면만, 판정 아님). **깊이 기반 어둠 상자**: 방 상자를 그리고 깊이 텍스처로 실제 보이는 표면 위치를 되살려, 그 방 바닥 메시 모양 마스크(캠프 영역 ±2.5m로 자름, 처음 정전 때 한 번 만듦) 안의 표면만 어둡게(벽 안쪽 면 포함, 높이 6.0까지라 벽 윗면은 밝음). URP Depth Texture 필요. 예전 "방 위 2.3m 판"은 비스듬한 카메라에서 어긋나 보여 바꿈(커밋 `21d8fce`에 있음). **우리 팀** 손전등(조준 방향 8m·반각 30°)·몸 둘레 1.4m·누구든 쏜 자리(총구 불빛 0.7초)만 뚫림. 어둠 속 적은 머리 위 표시도 숨김(`NCBlackout.IsConcealed`). 전멸하면 불이 켜짐 |
@@ -115,7 +115,7 @@ WASD 이동 · 마우스 우클릭 대쉬(이동 키 방향, 없으면 마우스
 - 수치 하드코딩 금지. `NCBalance`에 필드를 추가한다. C# 기본값을 바꿔도 기존 에셋 값은 남으므로 에셋도 확인한다.
 - **수치는 `Data_Table.CSV`에서 고친다**(팀 방식, 2026-11-30). CSV에 있는 항목은 에셋 값을 덮어쓰므로 에셋을 고쳐도 반영되지 않는다. CSV를 고친 뒤 플레이를 다시 시작해야 반영된다(플레이 중 즉시 반영 안 됨). CSV에 없는 항목(soloTest, 유령 이벤트, 탄환 튕김, 보상 등)은 에셋에서 고친다. 새 필드를 CSV에 넣을 때는 "Unity 필드명"을 정확히 쓴다(없는 이름은 콘솔에 `[Data_Table]` 오류가 나고 그 행은 무시된다).
   - CSV에 있는 항목: 플레이어 체력·이동, 사격(피해·간격·탄속·사거리·탄창·재장전), 과충전, 경기 시간·지배율 증가·카운트다운, 부활·보호·회복, 점령 반경, 캠프 재등장, 유령 감지·추적 여유, 유령 3종의 count·hp·speed·damage·contactInterval·radius·bodyScale, 판정 반경, 대쉬, 안내 메시지 시간
-  - 에셋에만 있는 항목: `messageMinSeconds`(알림 줄 세우기), `soloTest`·`soloDummy`·`dummy*`, `ghostEvent*`·유령 `eventBonus`·`killHeal`, `ghostLostSeconds`·`ghostReturnHealPerSecond`, `bulletBounces`·`bounceDamageMultiplier`, `spectateDelaySeconds`, 보상(`speedReward*`·`healthReward*`)
+  - 에셋에만 있는 항목: `messageMinSeconds`(알림 줄 세우기), `dominanceHoldCap`(추가 시간 상한 99), `soloTest`·`soloDummy`·`dummy*`, `ghostEvent*`·유령 `eventBonus`·`killHeal`, `ghostLostSeconds`·`ghostReturnHealPerSecond`, `bulletBounces`·`bounceDamageMultiplier`, `spectateDelaySeconds`, 보상(`speedReward*`·`healthReward*`)
 - 씬을 통째로 다시 만드는 도구는 제거했다(수작업 가구 배치 보호). 씬은 에디터에서 직접 고친다.
 - 맵·가구 모델은 Read/Write가 켜져 있어야 한다(실행 중 NavMesh 굽기). `Assets/Map`, `NC/Resources/Asset/Meshes`는 `NCMapMeshImporter`가 자동으로 켠다. 다른 폴더에 두면 직접 켠다.
 - UI에 새 글자를 쓰면 `NCUi.Glyphs`에 추가한다.

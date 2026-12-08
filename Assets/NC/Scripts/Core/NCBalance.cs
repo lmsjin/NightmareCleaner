@@ -53,7 +53,7 @@ public class NCBalance : ScriptableObject
     [Header("점령 — 빼앗기 → 쌓기 (2026-12-08 재설계)")]
     [Tooltip("중립 구역을 한 팀만 서서 처음 차지하는 데 걸리는 시간(초)")]
     public float zoneNeutralCaptureSeconds = 3f;
-    [Tooltip("상대 팀 구역을 빼앗는 데 걸리는 시간(초). 구역 주인 팀은 구역을 비워도 지배율이 오른다(대치 중 제외)")]
+    [Tooltip("상대 팀 구역을 빼앗는 데 걸리는 시간(초). 구역 주인 팀은 구역을 비워도·대치 중에도 지배율이 오른다")]
     public float zoneCaptureSeconds = 5f;
     [Tooltip("빼앗던 팀이 구역을 비우면 진행도가 줄어드는 속도(1 = 1초에 가득 → 0)")]
     public float zoneCaptureDecayPerSecond = 0.35f;
@@ -61,6 +61,8 @@ public class NCBalance : ScriptableObject
     public float overtimeGraceSeconds = 2f;
     [Tooltip("연장전 최대 길이(초). 넘으면 앞선 팀 승리, 같으면 구역 주인 승리")]
     public float overtimeMaxSeconds = 60f;
+    [Tooltip("추가 시간: 상대가 구역 위에 있으면 오르는 팀의 지배율이 여기서 멈춘다(100% 승리 보류). 상대가 비우면 다시 올라 100%")]
+    public float dominanceHoldCap = 99f;
 
     [Header("플레이어")]
     public int playerMaxHp = 100;

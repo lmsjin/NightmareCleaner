@@ -405,19 +405,20 @@ public class NCHud
         NCZone owner = NCZone.Instance;
         bool zoneReady = owner != null && owner.Object != null && owner.Object.IsValid;
         // 값이 바뀔 때만 글자를 새로 만든다.
+        bool onHold = zoneReady && session.IsOnHold(owner.Owner); // 추가 시간: 99%에서 멈춤
         int labelKey = zoneReady
-            ? ((((int)session.Zone * 3 + owner.Owner + 1) * 3 + owner.CaptureTeam + 1) * 2 + (owner.Capture > 0f ? 1 : 0)) * 2 + (owner.Overtime ? 1 : 0)
+            ? (((((int)session.Zone * 3 + owner.Owner + 1) * 3 + owner.CaptureTeam + 1) * 2 + (owner.Capture > 0f ? 1 : 0)) * 2 + (owner.Overtime ? 1 : 0)) * 2 + (onHold ? 1 : 0)
             : -1 - (int)session.Zone;
         if (labelKey != _shownZoneKey)
         {
             _shownZoneKey = labelKey;
-            _zoneText.text = zoneReady ? ZoneLabel(session.Zone, owner) : ZoneLabel(session.Zone);
+            _zoneText.text = zoneReady ? ZoneLabel(session.Zone, owner, onHold) : ZoneLabel(session.Zone);
         }
 
         int zone = (int)session.Zone;
         Color color = session.Zone == NCZoneState.Contested ? NCStyle.Danger
             : zoneReady && owner.Owner >= 0 ? NCStyle.TeamColor(owner.Owner) : NCSession.ZoneColor(session.Zone);
-        if (zoneReady && owner.Overtime)
+        if (zoneReady && (owner.Overtime || onHold))
         {
             color = Color.Lerp(color, NCStyle.Danger, Mathf.PingPong(Time.time * 3f, 1f) * 0.6f);
         }
@@ -474,7 +475,7 @@ public class NCHud
     }
 
     /// <summary>"1팀 구역 · 2팀 빼앗는 중 40%", "대치 중", "연장전 · …" (2026-12-08).</summary>
-    private static string ZoneLabel(NCZoneState zone, NCZone owner)
+    private static string ZoneLabel(NCZoneState zone, NCZone owner, bool onHold)
     {
         string text;
         if (zone == NCZoneState.Contested)
@@ -493,6 +494,7 @@ public class NCHud
             text = owner.Owner >= 0 ? $"{NCStyle.TeamName(owner.Owner)} 구역" : "중립 구역";
         }
 
+        if (onHold) text = "추가 시간 · " + text;
         return owner.Overtime ? "연장전 · " + text : text;
     }
 

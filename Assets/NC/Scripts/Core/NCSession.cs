@@ -120,6 +120,16 @@ public class NCSession : NetworkBehaviour
     /// <summary>화면 표시용 정수 지배율. 내림이라 100% 전에는 100이 나오지 않는다.</summary>
     public int DominancePercent(int slot) => Mathf.FloorToInt(Dominance[slot]);
 
+    /// <summary>상대가 구역 위에 있을 때 지배율이 멈추는 값(추가 시간, 100 이하).</summary>
+    public static float HoldCap => Mathf.Min(WinDominance, NCBalance.Get.dominanceHoldCap);
+
+    /// <summary>이 팀이 추가 시간에 막혀 있는지(화면 표시용): 상한에 닿았고 상대가 구역 위에 있다.</summary>
+    public bool IsOnHold(int team)
+    {
+        if (team < 0 || team > 1 || Dominance[team] < HoldCap - 0.001f) return false;
+        return Zone == NCZoneState.Contested || Zone == (team == 0 ? NCZoneState.TeamB : NCZoneState.TeamA);
+    }
+
     private bool _retryRequested;
     private bool _startRequested;
     private bool _lobbyRequested; // ServerReturnToLobby: 다음 Tick에 경기를 버리고 대기실로
@@ -382,7 +392,10 @@ public class NCSession : NetworkBehaviour
         if (gainTeam >= 0)
         {
             float next = Dominance[gainTeam] + NCBalance.Get.dominancePerSecond * Runner.DeltaTime;
-            Dominance.Set(gainTeam, Mathf.Min(WinDominance, next));
+            // 추가 시간(2026-12-08 사용자 요청): 상대(빙의 유령 포함)가 구역 위에 있으면 99%에서 멈춘다. 이미 넘었으면 깎지 않는다.
+            bool enemyOnZone = gainTeam == 0 ? b : a;
+            float cap = enemyOnZone ? Mathf.Max(Dominance[gainTeam], HoldCap) : WinDominance;
+            Dominance.Set(gainTeam, Mathf.Min(cap, next));
         }
 
         // ⑤ 100% → 시간 종료(연장전) 순서로 검사

@@ -29,6 +29,7 @@ MonoBehaviour:
   zoneCaptureDecayPerSecond: 0.35
   overtimeGraceSeconds: 2
   overtimeMaxSeconds: 60
+  dominanceHoldCap: 99
   playerMaxHp: 100
   playerMoveSpeed: 5
   playerRadius: 0.35
