@@ -127,6 +127,7 @@ WASD 이동 · 마우스 우클릭 대쉬(이동 키 방향, 없으면 마우스
 - **씬은 한 번에 한 사람만 고친다.** `NC_Game.unity`는 병합이 거의 불가능하다. 고치기 전에 팀에 알리고, 끝나면 바로 커밋·푸시한다.
 - **팀 배포 빌드는 `NC → 빌드 → zip 만들기` 메뉴로만 만들고 GitHub Releases에 올린다**(저장소에 커밋하지 않음, 2026-12-01). 출력은 항상 프로젝트 안 `Builds/`(gitignore). 정식 빌드만 soloTest가 켜져 있으면 거부한다. 올리는 순서는 `README.md`
 - **커밋 전 확인**: `NCBalance.asset`의 `soloTest`가 0인지 본다. Unity가 자동으로 바꾼 폰트(`*SDF.asset`)는 빼고 커밋한다. 빌드하면 폰트 3개와 `Assets/Settings` 2개·`ProjectSettings` 2개(Graphics·ProjectSettings)가 바뀌는데 내용 변화가 없거나 폰트 캐시라 되돌린다(`git checkout --`). 이 문서의 파일 표·결정 표와 진행상황.md도 같이 갱신한다.
+- **에디터에서 글자가 빈칸으로 보이면**(자리만 있고 안 보임) 동적 폰트 캐시가 깨진 것이다(글자표만 남고 아틀라스 그림이 빔, "Importer generated inconsistent result" 경고와 같은 원인). 그 폰트 에셋(주로 `Assets/Fonts/MalgunGothic SDF`)을 Inspector에서 Clear Dynamic Data 하고 그 에셋만 커밋한다. 빌드는 빌드 때 동적 데이터를 지우므로 영향 없음(2026-12-08 대기실 나가기 팝업 "방에서" 빠짐: 남·서·방·북·동·쪽 6자)
 - **큰 기능이 끝날 때마다 가벼운 점검**: 쓰지 않는 파일, 이름으로 찾는 코드, 500줄 넘는 파일을 확인하고 결과를 진행상황.md에 한 줄 남긴다.
 
 ## 남은 작업
