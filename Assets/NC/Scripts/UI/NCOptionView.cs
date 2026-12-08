@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Option 프리팹(인게임 Esc 설정창, Resources/UI/Scenes/UI_Option)에 붙인다.
+// 설정창 프리팹(Resources/UI/Scenes: 인게임 Esc용 UI_Option, 타이틀용 UI_Option_M)에 붙인다.
 // 화면 요소의 "참조"만 들고 있고, 게임 로직은 없다(NCMenuScreen이 쓴다).
 public class NCOptionView : MonoBehaviour
 {

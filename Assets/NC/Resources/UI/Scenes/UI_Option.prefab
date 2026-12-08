@@ -10,19 +10,19 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 578254293966707928, guid: ce9b3a99454be0049b71c6912e25b995, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2836724686868258552, guid: ce9b3a99454be0049b71c6912e25b995, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7028907508465461852, guid: ce9b3a99454be0049b71c6912e25b995, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7326989448652572366, guid: ce9b3a99454be0049b71c6912e25b995, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7919499325957344552, guid: ce9b3a99454be0049b71c6912e25b995, type: 3}
       propertyPath: m_Name
@@ -30,7 +30,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7919499325957344552, guid: ce9b3a99454be0049b71c6912e25b995, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8799502892808657578, guid: ce9b3a99454be0049b71c6912e25b995, type: 3}
       propertyPath: m_Pivot.x

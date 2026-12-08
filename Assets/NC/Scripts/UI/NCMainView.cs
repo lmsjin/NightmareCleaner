@@ -10,7 +10,7 @@ public class NCMainView : MonoBehaviour
 {
     [Tooltip("MAIN-01 게임 시작 (start)")]
     [SerializeField] private Button _startButton;
-    [Tooltip("MAIN-02 설정 (setting) — 설정 화면이 생기면 NCMainScreen.OnSetting에서 연결")]
+    [Tooltip("MAIN-02 설정 (setting) — 타이틀 전용 설정창 UI_Option_M을 띄운다(NCMainScreen.OnSetting)")]
     [SerializeField] private Button _settingButton;
     [Tooltip("MAIN-03 종료 (quit)")]
     [SerializeField] private Button _quitButton;

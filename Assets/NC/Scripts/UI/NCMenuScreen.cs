@@ -42,7 +42,8 @@ public class NCMenuScreen
         }
     }
 
-    private static void BindVolume(Slider slider, float value, Action<float> set)
+    /// <summary>음량 슬라이더를 NCAudioSettings에 연결한다(타이틀 설정창도 같이 쓴다).</summary>
+    public static void BindVolume(Slider slider, float value, Action<float> set)
     {
         if (slider == null)
         {

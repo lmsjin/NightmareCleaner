@@ -103,6 +103,48 @@ public static class NCFx
         }
     }
 
+    // 유령 처치 이펙트(아트 파티클 프리팹). Resources 기준 경로.
+    private const string GhostDeathPath = "VFX/VFX_GhostDead";
+    private static readonly Stack<NCFxOneShot> GhostDeathPool = new Stack<NCFxOneShot>();
+    private static GameObject _ghostDeathPrefab;
+    private static bool _ghostDeathLoaded;
+
+    /// <summary>유령 처치: 아트 이펙트 VFX_GhostDead를 한 번 재생한다. 프리팹이 없으면 구름 터짐으로 대신한다.</summary>
+    public static void GhostDeath(Vector3 position, Color fallbackColor)
+    {
+        if (Application.isPlaying == false)
+        {
+            return;
+        }
+
+        if (_ghostDeathLoaded == false)
+        {
+            _ghostDeathLoaded = true;
+            _ghostDeathPrefab = Resources.Load<GameObject>(GhostDeathPath);
+            if (_ghostDeathPrefab == null)
+            {
+                Debug.LogWarning($"[Fx] {GhostDeathPath} 프리팹을 찾을 수 없음 — 구름 터짐으로 대신함");
+            }
+        }
+
+        if (_ghostDeathPrefab == null)
+        {
+            GhostPop(position, fallbackColor);
+            return;
+        }
+
+        NCFxOneShot effect = Pop(GhostDeathPool);
+        if (effect == null)
+        {
+            GameObject go = Object.Instantiate(_ghostDeathPrefab);
+            go.name = "NC_GhostDeath";
+            effect = go.AddComponent<NCFxOneShot>();
+            effect.Init(GhostDeathPool);
+        }
+
+        effect.Play(position);
+    }
+
     /// <summary>명중 지점의 작은 구름 터짐.</summary>
     public static void Impact(Vector3 position, Color color)
     {

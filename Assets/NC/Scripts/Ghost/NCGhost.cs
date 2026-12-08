@@ -136,7 +136,17 @@ public class NCGhost : NetworkBehaviour
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
         All.Remove(this);
-        NCFx.GhostPop(transform.position + Vector3.up * 0.9f, hasState ? BodyColor() : NCStyle.GhostBasic);
+        // 처치(체력 0)면 아트 처치 이펙트, 다음 무리에 밀려 사라지거나 경기가 끝나 지워지면 구름 터짐.
+        Vector3 center = transform.position + Vector3.up * 0.9f;
+        Color color = hasState ? BodyColor() : NCStyle.GhostBasic;
+        if (hasState && Hp <= 0f)
+        {
+            NCFx.GhostDeath(center, color);
+        }
+        else
+        {
+            NCFx.GhostPop(center, color);
+        }
     }
 
     /// <summary>Type에 맞는 모델 하나만 켜고 크기·애니메이터·렌더러를 준비한다(모든 PC).</summary>
