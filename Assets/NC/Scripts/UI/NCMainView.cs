@@ -19,6 +19,11 @@ public class NCMainView : MonoBehaviour
     public Button SettingButton => _settingButton;
     public Button QuitButton => _quitButton;
 
+    [Tooltip("튜토리얼 (TutorialButton) — 튜토리얼 창 UI_Tutorial을 띄운다(NCMainScreen.OnTutorial)")]
+    [SerializeField] private Button _tutorialButton;
+
+    public Button TutorialButton => _tutorialButton;
+
     // 에디터에서 컴포넌트를 붙이거나 ⋮ > Reset 을 누르면 실행된다(빌드에서는 호출되지 않음).
     private void Reset()
     {

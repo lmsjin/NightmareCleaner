@@ -31,6 +31,7 @@ public class NCMainScreen : MonoBehaviour
         if (_view.StartButton != null) _view.StartButton.onClick.AddListener(OnStart);
         if (_view.QuitButton != null) _view.QuitButton.onClick.AddListener(OnQuit);
         if (_view.SettingButton != null) _view.SettingButton.onClick.AddListener(OnSetting);
+        if (_view.TutorialButton != null) _view.TutorialButton.onClick.AddListener(OnTutorial);
     }
 
     private void OnDisable()
@@ -39,6 +40,38 @@ public class NCMainScreen : MonoBehaviour
         if (_view.StartButton != null) _view.StartButton.onClick.RemoveListener(OnStart);
         if (_view.QuitButton != null) _view.QuitButton.onClick.RemoveListener(OnQuit);
         if (_view.SettingButton != null) _view.SettingButton.onClick.RemoveListener(OnSetting);
+        if (_view.TutorialButton != null) _view.TutorialButton.onClick.RemoveListener(OnTutorial);
+    }
+
+    // ───────── 튜토리얼 ─────────
+
+    private const string TutorialPath = "UI/Scenes/UI_Tutorial"; // 튜토리얼 창
+    private NCTutorialView _tutorial; // 튜토리얼 창(처음 누를 때 만든다)
+
+    // 튜토리얼 버튼 — 튜토리얼 창을 맨 위에 띄운다. 켜질 때 프리팹 Animator가 열림 연출을 재생한다.
+    private void OnTutorial()
+    {
+        if (_tutorial == null)
+        {
+            _tutorial = NCUiKit.InstantiateView<NCTutorialView>(TutorialPath, (RectTransform)transform);
+            if (_tutorial == null)
+            {
+                return;
+            }
+
+            if (_tutorial.ExitButton != null) _tutorial.ExitButton.onClick.AddListener(CloseTutorial);
+        }
+
+        _tutorial.transform.SetAsLastSibling();
+        _tutorial.gameObject.SetActive(true);
+    }
+
+    private void CloseTutorial()
+    {
+        if (_tutorial != null)
+        {
+            _tutorial.gameObject.SetActive(false);
+        }
     }
 
     // MAIN-02 설정 — 설정창을 맨 위에 띄운다. 켜질 때 프리팹 Animator가 열림 연출을 재생한다.

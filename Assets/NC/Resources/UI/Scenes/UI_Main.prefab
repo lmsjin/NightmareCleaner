@@ -24,6 +24,14 @@ PrefabInstance:
       propertyPath: m_ReferenceResolution.y
       value: 1080
       objectReference: {fileID: 0}
+    - target: {fileID: 4078959265508980928, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
+      propertyPath: m_RaycastTarget
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5821422022514403277, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
+      propertyPath: m_RaycastTarget
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7701910080234654579, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -48,6 +56,10 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7805008164717023205, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
+      propertyPath: m_RaycastTarget
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8262071578734430643, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -70,6 +82,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8262071578734430643, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
       propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9147954320312647742, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
+      propertyPath: m_RaycastTarget
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -89,6 +105,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 2794262091301997382}
   m_SourcePrefab: {fileID: 100100000, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
+--- !u!114 &542776502772419370 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7184748311596424013, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
+  m_PrefabInstance: {fileID: 7222945729946783847}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &2553688398079212261 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5137913168444205698, guid: da9bda993c0824546a7a446c6a3bc499, type: 3}
@@ -139,6 +166,7 @@ MonoBehaviour:
   _startButton: {fileID: 5219984427286054776}
   _settingButton: {fileID: 3401947608009786798}
   _quitButton: {fileID: 7708366701080685701}
+  _tutorialButton: {fileID: 542776502772419370}
 --- !u!114 &5368496095643051187
 MonoBehaviour:
   m_ObjectHideFlags: 0
